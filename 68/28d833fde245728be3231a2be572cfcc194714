@@ -1,0 +1,19 @@
+module/zfs/dmu_tx.c
+  s_f6f4d79b269c50::t_1e9dafe9b16d4d 253-275,278,286,294-297,335,338-339
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6828d833fde245728be3231a2be572cfcc194714",
+  "prompts": {},
+  "sessions": {
+    "s_f6f4d79b269c50": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a286bb-407f-7e80-860a-8f3852770e03",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
