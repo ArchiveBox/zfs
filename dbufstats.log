@@ -1,0 +1,29 @@
+NAME             OBJSETID
+arcstat/sibling       270
+object=2 /arcstat/sibling/other
+MFU pool=arcstat objset=270 object=2 level=0 blkid=1
+MFU pool=arcstat objset=270 object=2 level=0 blkid=0
+original
+ASSERTION: dbufs move from mru to mfu list
+SUCCESS: file_write -o create -f /arcstat/original/file -b 1048576 -c 1 -d R
+SUCCESS: zpool sync
+NOTE: Object ID for /arcstat/original/file is 2
+SUCCESS: eval kstat dbufs > /tmp/dbufs.out.P17s2Y
+NOTE: dbuf count is 12, mru count is 10, mfu count is 2
+Compared mfu count should be equal: 0 != 2
+NOTE: Performing local cleanup via log_onexit (cleanup)
+SUCCESS: rm -f /arcstat/original/file /arcstat/original/file2 /tmp/dbufs.out.P17s2Y
+scoped
+ASSERTION: dbufs move from mru to mfu list
+SUCCESS: file_write -o create -f /arcstat/scoped/file -b 1048576 -c 1 -d R
+SUCCESS: zpool sync
+NOTE: /arcstat/scoped/file: pool=arcstat,objset=516,object=2
+SUCCESS: eval kstat dbufs > /tmp/dbufs.out.NN8GdB
+NOTE: dbuf count is 9, mru count is 9, mfu count is 0
+SUCCESS: sleep 1
+SUCCESS: eval cat /arcstat/scoped/file > /dev/null
+SUCCESS: eval kstat dbufs > /tmp/dbufs.out.NN8GdB
+NOTE: dbuf count is 9, mru count is 1, mfu count is 8
+dbufs move from mru to mfu list passed
+NOTE: Performing local cleanup via log_onexit (cleanup)
+SUCCESS: rm -f /arcstat/scoped/file /arcstat/scoped/file2 /tmp/dbufs.out.NN8GdB
