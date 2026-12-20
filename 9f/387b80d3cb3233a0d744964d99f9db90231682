@@ -1,0 +1,19 @@
+tests/zfs-tests/tests/functional/rename_dirs/rename_dirs_readdir.ksh
+  s_f6f4d79b269c50::t_fd64416146942c 28,44,48-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9f387b80d3cb3233a0d744964d99f9db90231682",
+  "prompts": {},
+  "sessions": {
+    "s_f6f4d79b269c50": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a286bb-407f-7e80-860a-8f3852770e03",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
