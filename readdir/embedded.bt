@@ -1,0 +1,14 @@
+kprobe:zpl_iterate /comm=="python" || comm=="archivebox"/ {
+ @reading[tid]=nsecs;@resume[tid]=((struct file*)arg0)->f_pos!=0;
+ @embedded[tid]=0;
+}
+kprobe:decode_embedded_bp_compressed /@reading[tid]/ { @embedded[tid]=1; }
+kprobe:mzap_open /@reading[tid]/ { @mzap=count(); }
+kprobe:dbuf_destroy /@reading[tid]/ { @destroy=count(); }
+kretprobe:zpl_iterate /@reading[tid]/ {
+  @calls[@embedded[tid],@resume[tid]]=count();
+  @us[@embedded[tid],@resume[tid]]=sum((nsecs-@reading[tid])/1000);
+  delete(@reading[tid]);delete(@resume[tid]);delete(@embedded[tid]);
+}
+interval:s:155 {exit();}
+END {clear(@reading);clear(@resume);clear(@embedded);}

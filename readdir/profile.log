@@ -1,0 +1,111 @@
+LOAD stock
+8AAC5FBCE6C787FEDCE30CC
+SCAN stock list 23844 87.6 86.75
+SCAN stock walk 23844 92.34 90.99
+SCAN stock open 12000 9.17 9.18
+SCAN stock list 23844 88.54 87.17
+SCAN stock walk 23844 91.39 90.94
+SCAN stock open 12000 9.07 9.07
+SCAN stock list 23844 88.63 87.79
+SCAN stock walk 23844 93.34 92.38
+SCAN stock open 12000 9.32 9.32
+SCAN stock list 23844 88.62 87.29
+SCAN stock walk 23844 91.99 90.98
+SCAN stock open 12000 9.16 9.16
+VERIFIED stock 12000 23844 62
+  Function                               Hit    Time            Avg             s^2
+  --------                               ---    ----            ---             ---
+  zfs_readdir                          24000    132586.8 us     5.524 us        27.698 us
+  zap_cursor_init_by_dnode_impl        24000    68243.24 us     2.843 us        15.643 us
+  zap_lock_by_dnode                    24000    66361.36 us     2.765 us        15.640 us
+  dmu_buf_hold_by_dnode                25175    57191.18 us     2.271 us        15.007 us
+  zap_cursor_init                      13920    55519.27 us     3.988 us        26.419 us
+  dbuf_read                            50350    46181.21 us     0.917 us        7.229 us
+  arc_read                             24119    36691.91 us     1.521 us        13.440 us
+  zap_cursor_init_serialized           10080    29081.51 us     2.885 us        0.392 us
+  dbuf_hold_impl                       50358    20906.98 us     0.415 us        6.991 us
+  zap_cursor_fini                      24000    18913.44 us     0.788 us        0.019 us
+  zap_unlock                           24000    16689.05 us     0.695 us        0.019 us
+  dnode_hold                           24000    11401.46 us     0.475 us        0.023 us
+  zap_cursor_retrieve                  47844    10529.93 us     0.220 us        0.364 us
+  dbuf_destroy                         21907    10275.53 us     0.469 us        0.003 us
+  mzap_open                            22936    9308.405 us     0.405 us        0.296 us
+  arc_buf_destroy                      21907    5075.764 us     0.231 us        0.001 us
+  dbuf_create                          24111    4407.581 us     0.182 us        0.004 us
+  fzap_cursor_retrieve                  4311    3843.014 us     0.891 us        3.402 us
+  zfs_btree_find                       75948    3803.982 us     0.050 us        0.000 us
+  arc_read_done                        21872    3185.084 us     0.145 us        0.001 us
+  dnode_rele                           48000    3166.908 us     0.065 us        0.000 us
+  sa_lookup                            24000    2913.301 us     0.121 us        0.004 us
+  zio_read                             21872    2626.346 us     0.120 us        0.000 us
+  spl_kmem_alloc                       40432    2532.271 us     0.062 us        0.000 us
+  zap_attribute_long_alloc             24000    1513.119 us     0.063 us        0.000 us
+  decode_embedded_bp_compressed        21872    1326.112 us     0.060 us        0.000 us
+  zap_attribute_free                   24000    1256.049 us     0.052 us        0.000 us
+  arc_released                         25186    1057.812 us     0.042 us        0.000 us
+  zap_cursor_serialize                 23844    1033.291 us     0.043 us        0.000 us
+  zap_cursor_advance                   23844    988.419 us      0.041 us        0.000 us
+
+  Function                               Hit    Time            Avg             s^2
+  --------                               ---    ----            ---             ---
+  dbuf_destroy                          2252    2736.717 us     1.215 us        1.440 us
+  arc_buf_destroy                       2252    1285.382 us     0.570 us        1.052 us
+  arc_released                           586    75.410 us       0.128 us        0.004 us
+
+all pools are healthy
+LOAD eof
+D960638E42091448E20C6D0
+SCAN eof list 23844 69.4 67.81
+SCAN eof walk 23844 73.7 72.16
+SCAN eof open 12000 9.15 9.16
+SCAN eof list 23844 68.02 66.95
+SCAN eof walk 23844 71.44 70.9
+SCAN eof open 12000 8.92 8.92
+SCAN eof list 23844 67.59 66.9
+SCAN eof walk 23844 72.9 71.57
+SCAN eof open 12000 8.92 8.93
+SCAN eof list 23844 67.86 66.96
+SCAN eof walk 23844 73.5 71.85
+SCAN eof open 12000 9.04 9.04
+VERIFIED eof 12000 23844 63
+  Function                               Hit    Time            Avg             s^2
+  --------                               ---    ----            ---             ---
+  zfs_readdir                          24000    95089.11 us     3.962 us        43.177 us
+  zap_cursor_init                      13920    58932.34 us     4.233 us        33.581 us
+  zap_cursor_init_by_dnode_impl        13920    48199.89 us     3.462 us        33.355 us
+  zap_lock_by_dnode                    13920    47099.49 us     3.383 us        33.344 us
+  dmu_buf_hold_by_dnode                14511    42263.04 us     2.912 us        32.072 us
+  dbuf_read                            29606    34158.22 us     1.153 us        14.487 us
+  arc_read                             15103    28197.05 us     1.866 us        26.147 us
+  dbuf_hold_impl                       29614    18493.91 us     0.624 us        14.659 us
+  zap_cursor_fini                      13920    11203.07 us     0.804 us        0.030 us
+  zap_unlock                           13920    9874.760 us     0.709 us        0.024 us
+  zap_cursor_retrieve                  37764    9097.003 us     0.240 us        0.506 us
+  dnode_hold                           13920    7836.732 us     0.562 us        0.053 us
+  dbuf_destroy                         12896    6154.854 us     0.477 us        0.006 us
+  mzap_open                            13920    6150.408 us     0.441 us        0.520 us
+  fzap_cursor_retrieve                  3727    3676.232 us     0.986 us        4.334 us
+  dbuf_create                          15095    3059.264 us     0.202 us        0.022 us
+  arc_buf_destroy                      12896    2998.934 us     0.232 us        0.002 us
+  zfs_btree_find                       54752    2850.795 us     0.052 us        0.000 us
+  sa_lookup                            13920    2583.856 us     0.185 us        0.008 us
+  arc_read_done                        12855    1893.597 us     0.147 us        0.001 us
+  dnode_rele                           27840    1824.582 us     0.065 us        0.003 us
+  spl_kmem_alloc                       22399    1602.652 us     0.071 us        0.003 us
+  zio_read                             12855    1560.935 us     0.121 us        0.000 us
+  zap_cursor_serialize                 23844    1043.376 us     0.043 us        0.000 us
+  zap_cursor_advance                   23844    995.049 us      0.041 us        0.001 us
+  zap_attribute_long_alloc             13920    925.362 us      0.066 us        0.002 us
+  decode_embedded_bp_compressed        12855    784.294 us      0.061 us        0.000 us
+  zap_attribute_free                   13920    779.964 us      0.056 us        0.002 us
+  arc_released                         14523    616.416 us      0.042 us        0.000 us
+
+  Function                               Hit    Time            Avg             s^2
+  --------                               ---    ----            ---             ---
+  dbuf_destroy                          2175    3819.612 us     1.756 us        4.261 us
+  arc_buf_destroy                       2175    1901.766 us     0.874 us        3.677 us
+  arc_released                           565    94.594 us       0.167 us        0.005 us
+
+all pools are healthy
+FINISHED
+[   18.425874] reboot: Power down
