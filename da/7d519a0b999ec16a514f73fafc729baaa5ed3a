@@ -1,0 +1,31 @@
+include/os/linux/zfs/sys/zfs_znode_impl.h
+  s_f6f4d79b269c50::t_f3d1819d40265b 39
+module/os/linux/zfs/zfs_dir.c
+  s_f6f4d79b269c50::t_e2d301d66341d4 874-875,1076
+module/os/linux/zfs/zfs_vnops_os.c
+  s_f6f4d79b269c50::t_02a698d3ff36c8 1616,1622-1635,1744-1750
+module/os/linux/zfs/zfs_znode_os.c
+  s_f6f4d79b269c50::t_0870cddc195c01 437,1319-1320
+tests/runfiles/linux.run
+  s_f6f4d79b269c50::t_3b4bd7b6f7ec28 250-253
+tests/zfs-tests/tests/Makefile.am
+  s_f6f4d79b269c50::t_930e0164e16567 2350
+tests/zfs-tests/tests/functional/rename_dirs/rename_dirs_readdir.ksh
+  s_f6f4d79b269c50::t_c18c097416dbe8 1-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "da7d519a0b999ec16a514f73fafc729baaa5ed3a",
+  "prompts": {},
+  "sessions": {
+    "s_f6f4d79b269c50": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a286bb-407f-7e80-860a-8f3852770e03",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
