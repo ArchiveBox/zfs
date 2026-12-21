@@ -1,0 +1,19 @@
+tests/zfs-tests/tests/functional/slog/slog_replay_fs_truncate.ksh
+  s_f6f4d79b269c50::t_340360348765d2 30,33-36,38-47,54,60-61,64-67,69,74-88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bb60d9efe293f66a7af273b58429e3d65c04f677",
+  "prompts": {},
+  "sessions": {
+    "s_f6f4d79b269c50": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a286bb-407f-7e80-860a-8f3852770e03",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
