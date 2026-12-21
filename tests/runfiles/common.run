@@ -52,7 +52,8 @@ tests = [ 'anyraid_clean_mirror_001_pos', 'anyraid_clean_mirror_002_pos',
     'anyraid_offline_write_enospc',
     'anyraid_offline_write_online_resilver',
     'anyraid_special_vdev_001_pos', 'anyraid_special_vdev_002_pos',
-    'anyraid_tile_size_rounding', 'anyraid_tile_capacity_max']
+    'anyraid_tile_size_rounding', 'anyraid_tile_capacity_max',
+    'anyraid_zdb_map']
 tags = ['functional', 'anyraid']
 
 [tests/functional/append]
@@ -1153,13 +1154,13 @@ tests = ['slog_001_pos', 'slog_002_pos', 'slog_003_pos', 'slog_004_pos',
     'slog_009_neg', 'slog_010_neg', 'slog_011_neg', 'slog_012_neg',
     'slog_013_pos', 'slog_014_pos', 'slog_015_neg', 'slog_replay_fs_001',
     'slog_replay_fs_002', 'slog_replay_fs_split_truncate',
-    'slog_replay_fs_split_write', 'slog_replay_fs_xattr_dir',
-    'slog_replay_fs_xattr_dir_replace',
+    'slog_replay_fs_split_write', 'slog_replay_fs_times',
+    'slog_replay_fs_xattr_dir', 'slog_replay_fs_xattr_dir_replace',
     'slog_replay_indirect_eof', 'slog_replay_indirect_order',
     'slog_replay_lwb_error', 'slog_replay_volume',
     'slog_replay_volume_split_boundary',
     'slog_replay_volume_split_write', 'slog_016_pos',
-    'slog_indirect_shared_error']
+    'slog_indirect_shared_error', 'slog_get_data_read_error']
 tags = ['functional', 'slog']
 
 [tests/functional/snapdir]
@@ -1203,7 +1204,8 @@ tags = ['functional', 'test_runner']
 
 [tests/functional/trim]
 tests = ['autotrim_integrity', 'autotrim_config', 'autotrim_off_exit',
-    'autotrim_trim_integrity', 'trim_integrity', 'trim_config', 'trim_l2arc']
+    'autotrim_trim_integrity', 'trim_align', 'trim_integrity', 'trim_config',
+    'trim_l2arc']
 tags = ['functional', 'trim']
 
 [tests/functional/truncate]
@@ -1327,7 +1329,7 @@ tags = ['functional', 'zvol', 'zvol_swap']
 
 [tests/functional/libzfs]
 tests = ['many_fds', 'libzfs_input', 'libzfs_mnttab_cache',
-    'libzfs_unterminated_strings']
+    'libzfs_nvlist_unterminated', 'libzfs_unterminated_strings']
 tags = ['functional', 'libzfs']
 
 [tests/functional/log_spacemap]

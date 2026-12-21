@@ -580,6 +580,7 @@ ZTS_SCRIPT_FILES = \
 	functional/anyraid/anyraid_tile_size_rounding.ksh \
 	functional/anyraid/anyraid_special_vdev_001_pos.ksh \
 	functional/anyraid/anyraid_special_vdev_002_pos.ksh \
+	functional/anyraid/anyraid_zdb_map.ksh \
 	functional/anyraid/cleanup.ksh \
 	functional/anyraid/setup.ksh \
 	functional/append/file_append.ksh \
@@ -2014,6 +2015,7 @@ ZTS_SCRIPT_FILES = \
 	functional/libzfs/cleanup.ksh \
 	functional/libzfs/libzfs_input.ksh \
 	functional/libzfs/libzfs_mnttab_cache.ksh \
+	functional/libzfs/libzfs_nvlist_unterminated.ksh \
 	functional/libzfs/libzfs_unterminated_strings.ksh \
 	functional/libzfs/setup.ksh \
 	functional/limits/cleanup.ksh \
@@ -2541,6 +2543,7 @@ ZTS_SCRIPT_FILES = \
 	functional/slog/slog_014_pos.ksh \
 	functional/slog/slog_015_neg.ksh \
 	functional/slog/slog_016_pos.ksh \
+	functional/slog/slog_get_data_read_error.ksh \
 	functional/slog/slog_indirect_shared_error.ksh \
 	functional/slog/slog_replay_fs_001.ksh \
 	functional/slog/slog_replay_fs_002.ksh \
@@ -2548,6 +2551,7 @@ ZTS_SCRIPT_FILES = \
 	functional/slog/slog_replay_fs_posixacl_order.ksh \
 	functional/slog/slog_replay_fs_split_truncate.ksh \
 	functional/slog/slog_replay_fs_split_write.ksh \
+	functional/slog/slog_replay_fs_times.ksh \
 	functional/slog/slog_replay_fs_xattr_dir.ksh \
 	functional/slog/slog_replay_fs_xattr_dir_replace.ksh \
 	functional/slog/slog_replay_indirect_eof.ksh \
@@ -2636,6 +2640,7 @@ ZTS_SCRIPT_FILES = \
 	functional/trim/autotrim_trim_integrity.ksh \
 	functional/trim/cleanup.ksh \
 	functional/trim/setup.ksh \
+	functional/trim/trim_align.ksh \
 	functional/trim/trim_config.ksh \
 	functional/trim/trim_integrity.ksh \
 	functional/trim/trim_l2arc.ksh \
