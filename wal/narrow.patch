@@ -1,0 +1,56 @@
+Experiment on OpenZFS 879cb38655bcb2fa662a0f4b3b0fcde66bcc05dd
+
+Limit prefetch to sub-record writes contained in a single block.
+Compare this separately with stock and prefetch.patch.
+
+--- a/module/zfs/dmu_tx.c
++++ b/module/zfs/dmu_tx.c
+@@ -198,7 +198,8 @@
+  * fault tolerance noted above).
+  */
+ static int
+-dmu_tx_check_ioerr(zio_t *zio, dnode_t *dn, int level, uint64_t blkid)
++dmu_tx_check_ioerr_impl(zio_t *zio, dnode_t *dn, int level, uint64_t blkid,
++    dmu_flags_t flags)
+ {
+ 	int err;
+ 	dmu_buf_impl_t *db;
+@@ -215,10 +216,17 @@
+ 	 * to avoid immediate eviction after the check.  It will be promoted
+ 	 * to demand access when dmu_buf_will_dirty() read it again.
+ 	 */
+-	err = dbuf_read(db, zio, DB_RF_CANFAIL | DMU_READ_NO_PREFETCH |
++	err = dbuf_read(db, zio, DB_RF_CANFAIL | flags |
+ 	    (level == 0 ? (DMU_KEEP_CACHING | DMU_IS_PREFETCH) : 0));
+ 	dbuf_rele(db, FTAG);
+ 	return (err);
++}
++
++static int
++dmu_tx_check_ioerr(zio_t *zio, dnode_t *dn, int level, uint64_t blkid)
++{
++	return (dmu_tx_check_ioerr_impl(zio, dn, level, blkid,
++	    DMU_READ_NO_PREFETCH));
+ }
+ 
+ static void
+@@ -256,7 +264,18 @@
+ 		/* first level-0 block */
+ 		uint64_t start = off >> dn->dn_datablkshift;
+ 		if (P2PHASE(off, dn->dn_datablksz) || len < dn->dn_datablksz) {
+-			err = dmu_tx_check_ioerr(zio, dn, 0, start);
++			/*
++			 * Small sequential overwrites can stall on the old
++			 * contents of each new block.  Feed zfetch only when
++			 * the write fits inside a block, since larger writes
++			 * can replace following blocks without reading them.
++			 */
++			boolean_t partial = txh->txh_type == THT_WRITE &&
++			    len < dn->dn_datablksz &&
++			    P2PHASE(off, dn->dn_datablksz) + len <=
++			    dn->dn_datablksz;
++			err = dmu_tx_check_ioerr_impl(zio, dn, 0, start,
++			    partial ? 0 : DMU_READ_NO_PREFETCH);
+ 			if (err != 0) {
+ 				txh->txh_tx->tx_err = err;
+ 			}

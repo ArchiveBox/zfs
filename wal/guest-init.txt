@@ -1,0 +1,50 @@
+#!/bin/sh
+export PATH=/bin:/usr/bin:/usr/sbin
+mount -t proc proc /proc
+mount -t sysfs sys /sys
+mount -t devtmpfs devtmpfs /dev
+exec </dev/console >/dev/console 2>&1
+set -e
+trap 'echo "FAILED"; dmesg | tail -10; poweroff -f' EXIT
+test -b /dev/vda1
+test "$(cat /sys/block/vda/size)" = 6291456
+mkdir -p /mnt
+for tag in $(cat /builds);do
+ echo "LOAD $tag"
+ if test "$tag" = ext4;then
+  /usr/sbin/mkfs.ext4 -q -F -E nodiscard,lazy_itable_init=0,lazy_journal_init=0 /dev/vda1
+  mount -i -t ext4 -o noatime /dev/vda1 /mnt
+ else
+  insmod /$tag/spl.ko
+  insmod /$tag/zfs.ko zfs_arc_max=335544320 zfs_dirty_data_max=100663296
+  cat /sys/module/zfs/srcversion
+  zpool create -f -m none -o cachefile=none -o ashift=12 -O atime=off -O compression=lz4 -O sync=standard spool /dev/vda1
+  zfs create -o recordsize=8K -o mountpoint=legacy spool/fs
+  mount -i -t zfs spool/fs /mnt
+ fi
+ python3.12 -IS /wal.py "$tag" seed
+ umount /mnt
+ if test "$tag" != ext4;then
+  zpool export spool
+  rmmod zfs
+  rmmod spl
+  insmod /$tag/spl.ko
+  insmod /$tag/zfs.ko zfs_arc_max=335544320 zfs_dirty_data_max=100663296
+  zpool import -N -d /dev/vda1 -o cachefile=none spool
+  mount -i -t zfs spool/fs /mnt
+ else
+  mount -i -t ext4 -o noatime /dev/vda1 /mnt
+ fi
+ echo 3 >/proc/sys/vm/drop_caches
+ python3.12 -IS /wal.py "$tag" replay
+ umount /mnt
+ if test "$tag" != ext4;then
+  zpool status -x
+  zpool destroy spool
+  rmmod zfs
+  rmmod spl
+ fi
+done
+echo FINISHED
+trap - EXIT
+poweroff -f

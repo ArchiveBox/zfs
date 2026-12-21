@@ -1,0 +1,57 @@
+@aligned[37, 1]: 3
+@bytes[37, 1]: 47924272
+@calls[37, 1]: 5870
+@lat:
+[8, 16)               32 |                                                    |
+[16, 32)             188 |@@@@@                                               |
+[32, 64)             606 |@@@@@@@@@@@@@@@@@                                   |
+[64, 128)           1845 |@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@|
+[128, 256)           227 |@@@@@@                                              |
+[256, 512)          1620 |@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@       |
+[512, 1K)            679 |@@@@@@@@@@@@@@@@@@@                                 |
+[1K, 2K)             427 |@@@@@@@@@@@@                                        |
+[2K, 4K)             200 |@@@@@                                               |
+[4K, 8K)              21 |                                                    |
+[8K, 16K)              3 |                                                    |
+@max[zfs_rangelock_enter]: 1074
+@max[dmu_buf_will_dirty]: 1441
+@max[sa_bulk_update]: 1470
+@max[dmu_tx_assign]: 2190
+@max[dbuf_read]: 2807
+@max[dmu_buf_will_fill]: 8762
+@max[dmu_write_uio_dnode]: 8957
+@max[zio_wait]: 14344
+@max[dmu_tx_count_write]: 14443
+@seen[dmu_buf_will_fill]: 2972
+@seen[dmu_tx_count_write]: 5850
+@seen[dmu_tx_assign]: 5852
+@seen[dmu_write_uio_dnode]: 5853
+@seen[sa_bulk_update]: 5853
+@seen[zfs_rangelock_enter]: 5853
+@seen[zio_wait]: 5860
+@seen[dmu_buf_will_dirty]: 14449
+@seen[dbuf_read]: 17355
+@sizes:
+[32, 64)              50 |@                                                   |
+[64, 128)             16 |                                                    |
+[128, 256)            95 |@@                                                  |
+[256, 512)            46 |@                                                   |
+[512, 1K)            160 |@@@@                                                |
+[1K, 2K)            2037 |@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@|
+[2K, 4K)             903 |@@@@@@@@@@@@@@@@@@@@@@@                             |
+[4K, 8K)            1133 |@@@@@@@@@@@@@@@@@@@@@@@@@@@@                        |
+[8K, 16K)           1062 |@@@@@@@@@@@@@@@@@@@@@@@@@@@                         |
+[16K, 32K)           172 |@@@@                                                |
+[32K, 64K)            46 |@                                                   |
+[64K, 128K)           85 |@@                                                  |
+[128K, 256K)          65 |@                                                   |
+@spent[zfs_rangelock_enter]: 24407
+@spent[sa_bulk_update]: 30076
+@spent[dmu_buf_will_fill]: 34695
+@spent[dmu_buf_will_dirty]: 44463
+@spent[dmu_tx_assign]: 61745
+@spent[dmu_write_uio_dnode]: 181826
+@spent[dbuf_read]: 188545
+@spent[zio_wait]: 1798353
+@spent[dmu_tx_count_write]: 2112939
+@us: 2663308

@@ -1,0 +1,23 @@
+kprobe:zpl_iter_write /comm=="postgres"/ {
+  $f=((struct kiocb*)arg0)->ki_filp;
+  $n=((struct iov_iter*)arg1)->count;
+  $pos=((struct kiocb*)arg0)->ki_pos;
+  $d=$f->f_path.dentry->d_parent;
+  $wal=str($d->d_name.name,8)=="pg_wal";
+  $dev=$f->f_inode->i_sb->s_dev;
+  @dev[tid]=$dev;
+  @wal[tid]=$wal;
+  @calls[$dev,$wal]=count();
+  @bytes[$dev,$wal]=sum($n);
+  if($n==8192 && $pos%8192==0) { @aligned[$dev,$wal]=count(); }
+  @t0[tid]=nsecs;
+}
+kprobe:dmu_buf_will_dirty,kprobe:dmu_buf_will_fill,kprobe:zio_wait /@t0[tid]/ {
+ @dmu[@dev[tid],@wal[tid],func]=count();
+}
+kretprobe:zpl_iter_write /@t0[tid]/ {
+ @us[@dev[tid],@wal[tid]]=sum((nsecs-@t0[tid])/1000);
+ delete(@t0[tid]);delete(@dev[tid]);delete(@wal[tid]);
+}
+interval:s:100 {exit();}
+END {clear(@t0);clear(@dev);clear(@wal);}

@@ -1,0 +1,19 @@
+@aligned[27, 1]: 297
+@aligned[37, 0]: 27422
+@bytes[27, 1]: 2531328
+@bytes[37, 1]: 63189824
+@bytes[37, 0]: 224641024
+@calls[27, 1]: 303
+@calls[37, 1]: 9723
+@calls[37, 0]: 27422
+@dmu[27, 1, zio_wait]: 303
+@dmu[27, 1, dmu_buf_will_dirty]: 607
+@dmu[37, 1, dmu_buf_will_fill]: 2521
+@dmu[37, 1, zio_wait]: 9728
+@dmu[37, 1, dmu_buf_will_dirty]: 24577
+@dmu[37, 0, dmu_buf_will_fill]: 26805
+@dmu[37, 0, dmu_buf_will_dirty]: 27422
+@dmu[37, 0, zio_wait]: 27580
+@us[27, 1]: 27360
+@us[37, 0]: 1065045
+@us[37, 1]: 4089769

@@ -1,0 +1,30 @@
+kprobe:zpl_iter_write /comm=="postgres"/ {
+  $f=((struct kiocb*)arg0)->ki_filp;
+  $d=$f->f_path.dentry->d_parent;
+  if($f->f_inode->i_sb->s_dev==37 && str($d->d_name.name,8)=="pg_wal") {
+    $pos=(uint64)((struct kiocb*)arg0)->ki_pos;
+    $len=(uint64)((struct iov_iter*)arg1)->count;
+    $ino=$f->f_inode->i_ino;
+    @seq[tid]=@end[$ino]==$pos && $pos>0;
+    @end[$ino]=$pos+$len;
+    @start[tid]=nsecs;
+    @reads[tid]=0;
+    @checks[tid]=0;
+    @elapsed[tid]=(uint64)0;
+  }
+}
+kprobe:dmu_tx_count_write /@start[tid]/ { @tx[tid]=nsecs; }
+kprobe:dmu_tx_check_ioerr /@tx[tid]/ { @checks[tid]++; }
+kprobe:zio_read /@tx[tid]/ { @reads[tid]++; }
+kretprobe:dmu_tx_count_write /@tx[tid]/ {
+  @elapsed[tid]+=nsecs-@tx[tid];delete(@tx[tid]);
+}
+kretprobe:zpl_iter_write /@start[tid]/ {
+  $s=@seq[tid];$r=@reads[tid]>0;
+  @n[$s,$r]=count();@us[$s,$r]=sum((nsecs-@start[tid])/1000);
+  @check_us[$s,$r]=sum(@elapsed[tid]/1000);
+  @reads_in_check[$s,$r]=sum(@reads[tid]);@calls_in_check[$s,$r]=sum(@checks[tid]);
+  delete(@seq[tid]);delete(@reads[tid]);delete(@start[tid]);delete(@elapsed[tid]);delete(@checks[tid]);
+}
+interval:s:110 {exit();}
+END {clear(@seq);clear(@start);clear(@tx);clear(@reads);clear(@checks);clear(@elapsed);clear(@end);}

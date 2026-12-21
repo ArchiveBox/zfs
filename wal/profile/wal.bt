@@ -1,0 +1,78 @@
+kprobe:zpl_iter_write /comm=="postgres"/ {
+  $f=((struct kiocb*)arg0)->ki_filp;
+  $n=((struct iov_iter*)arg1)->count;
+  $pos=(uint64)((struct kiocb*)arg0)->ki_pos;
+  $d=$f->f_path.dentry->d_parent;
+  $wal=str($d->d_name.name,8)=="pg_wal";
+  $dev=$f->f_inode->i_sb->s_dev;
+  if ($dev==37 && $wal) {
+  @dev[tid]=$dev;
+  @wal[tid]=$wal;
+  @calls[$dev,$wal]=count();
+  @bytes[$dev,$wal]=sum($n);
+  if($n==8192 && $pos%8192==0) { @aligned[$dev,$wal]=count(); }
+  @t0[tid]=nsecs;
+  @sizes=hist($n);
+  }
+}
+kretprobe:zpl_iter_write /@t0[tid]/ {
+ $us=(nsecs-@t0[tid])/1000;
+ @lat=hist($us);@us=sum($us);
+ delete(@t0[tid]);delete(@dev[tid]);delete(@wal[tid]);
+}
+interval:s:100 {exit();}
+kprobe:dmu_tx_count_write /@t0[tid]/ { @s0[tid]=nsecs; }
+kretprobe:dmu_tx_count_write /@s0[tid]/ {
+ $us=(nsecs-@s0[tid])/1000;
+ @spent["dmu_tx_count_write"]=sum($us);@max["dmu_tx_count_write"]=max($us);
+ @seen["dmu_tx_count_write"]=count();delete(@s0[tid]);
+}
+kprobe:dmu_tx_assign /@t0[tid]/ { @s1[tid]=nsecs; }
+kretprobe:dmu_tx_assign /@s1[tid]/ {
+ $us=(nsecs-@s1[tid])/1000;
+ @spent["dmu_tx_assign"]=sum($us);@max["dmu_tx_assign"]=max($us);
+ @seen["dmu_tx_assign"]=count();delete(@s1[tid]);
+}
+kprobe:dmu_buf_will_dirty /@t0[tid]/ { @s2[tid]=nsecs; }
+kretprobe:dmu_buf_will_dirty /@s2[tid]/ {
+ $us=(nsecs-@s2[tid])/1000;
+ @spent["dmu_buf_will_dirty"]=sum($us);@max["dmu_buf_will_dirty"]=max($us);
+ @seen["dmu_buf_will_dirty"]=count();delete(@s2[tid]);
+}
+kprobe:dmu_buf_will_fill /@t0[tid]/ { @s3[tid]=nsecs; }
+kretprobe:dmu_buf_will_fill /@s3[tid]/ {
+ $us=(nsecs-@s3[tid])/1000;
+ @spent["dmu_buf_will_fill"]=sum($us);@max["dmu_buf_will_fill"]=max($us);
+ @seen["dmu_buf_will_fill"]=count();delete(@s3[tid]);
+}
+kprobe:zio_wait /@t0[tid]/ { @s4[tid]=nsecs; }
+kretprobe:zio_wait /@s4[tid]/ {
+ $us=(nsecs-@s4[tid])/1000;
+ @spent["zio_wait"]=sum($us);@max["zio_wait"]=max($us);
+ @seen["zio_wait"]=count();delete(@s4[tid]);
+}
+kprobe:dmu_write_uio_dnode /@t0[tid]/ { @s5[tid]=nsecs; }
+kretprobe:dmu_write_uio_dnode /@s5[tid]/ {
+ $us=(nsecs-@s5[tid])/1000;
+ @spent["dmu_write_uio_dnode"]=sum($us);@max["dmu_write_uio_dnode"]=max($us);
+ @seen["dmu_write_uio_dnode"]=count();delete(@s5[tid]);
+}
+kprobe:zfs_rangelock_enter /@t0[tid]/ { @s6[tid]=nsecs; }
+kretprobe:zfs_rangelock_enter /@s6[tid]/ {
+ $us=(nsecs-@s6[tid])/1000;
+ @spent["zfs_rangelock_enter"]=sum($us);@max["zfs_rangelock_enter"]=max($us);
+ @seen["zfs_rangelock_enter"]=count();delete(@s6[tid]);
+}
+kprobe:sa_bulk_update /@t0[tid]/ { @s7[tid]=nsecs; }
+kretprobe:sa_bulk_update /@s7[tid]/ {
+ $us=(nsecs-@s7[tid])/1000;
+ @spent["sa_bulk_update"]=sum($us);@max["sa_bulk_update"]=max($us);
+ @seen["sa_bulk_update"]=count();delete(@s7[tid]);
+}
+kprobe:dbuf_read /@t0[tid]/ { @s8[tid]=nsecs; }
+kretprobe:dbuf_read /@s8[tid]/ {
+ $us=(nsecs-@s8[tid])/1000;
+ @spent["dbuf_read"]=sum($us);@max["dbuf_read"]=max($us);
+ @seen["dbuf_read"]=count();delete(@s8[tid]);
+}
+END {clear(@t0);clear(@dev);clear(@wal);clear(@s0);clear(@s1);clear(@s2);clear(@s3);clear(@s4);clear(@s5);clear(@s6);clear(@s7);clear(@s8);}

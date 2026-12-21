@@ -1,0 +1,297 @@
+PostgreSQL WAL overwrite replay on Linux x86-64
+OpenZFS 879cb38655bcb2fa662a0f4b3b0fcde66bcc05dd and two experimental patches
+
+The trace records offsets and lengths for three complete 16 MiB segments.
+Each replay replaces existing bytes in order with data from a source archive.
+wal       2,044 writes, 1,189 records need their old contents
+small    28,043 writes, including 26,252 writes of 112 bytes
+large       129 aligned writes
+aligned   2,048 full 8 KiB writes
+shuffle   the same operations as wal in a fixed random order
+
+Times in ms. Medians over n trials. The write column ends at the last pwrite.
+fsync, min and max include one fsync at the end of the file. The ratio is
+stock median divided by the row median through fsync. CPU is process time
+during writes. Guest disk read and written MB include a subsequent drain.
+pfmiss counts ARC prefetch_data_misses, including transaction checks.
+Raw log fields after WAL are build, trace, trial, calls, write ms, elapsed ms,
+CPU ms, read bytes, written bytes, demand misses, prefetch misses, demand hits.
+
+Each guest ran Linux 6.8.0-151 with two vCPUs, 896 MiB RAM and a virtio disk
+backed by a ZFS file with QEMU cache=none. ZFS used 8 KiB records, ashift=12,
+LZ4, sync=standard except in disabled.log, a 320 MiB ARC limit and a 96 MiB dirty data limit.
+Each module load covered two trials on separate files in opposite trace order.
+After seeding, each filesystem was unmounted and remounted. ZFS was exported,
+unloaded, reloaded and imported. Every file was read back and compared.
+guest-init.txt records the disposable guest setup and formats /dev/vda1.
+The first 48 MiB of git archive in ArchiveBox/ArchiveBox at
+797b73967802b21157e0f7928e0f31e72eeb30d0 supplied /input. SHA-256
+196f05ef3a58962b6bd66bbf5457c711a30b85653f778f91d444e50ae47c0d53
+
+On the live PostgreSQL dataset (device 37), profile/pg.log groups writes
+by device and membership in pg_wal. profile/wal.log gives cumulative us
+per function in a separate sample. Nested times overlap. profile/wal-read.log
+groups writes by adjacency to the preceding end offset and whether zio_read
+ran in dmu_tx_count_write. All three traces cover separate sample windows.
+
+The first and reverse runs used default prefetch distances. For one and four
+the guest set zfetch_max_distance to 8192 and 32768 bytes respectively after
+each load of the prefetch build. The stock build kept its defaults.
+
+Both load orders, default distances
+VM trace   build      n    write    fsync     min      max     cpu   read     wr   pfmiss   ratio
+ 1 wal     stock      8    357.5    373.8    97.0    462.1    30.3   6.51  23.53   1189.0   1.00x
+ 1 wal     prefetch   8     25.4     38.7    28.2     50.9    22.3  10.80  23.52   2046.0   9.66x
+ 1 wal     ext4       8    436.7    451.5   371.3    508.3    27.4   6.48  16.79      0.0   0.83x
+ 1 small   stock      8    191.2    242.2   128.6    306.1    60.6   2.32  26.27    452.0   1.00x
+ 1 small   prefetch   8     54.5    103.9   101.1    119.3    53.3   2.32  26.26    452.0   2.33x
+ 1 small   ext4       8    240.9    257.4   198.2    306.3    29.1   3.65  16.79      0.0   0.94x
+ 1 large   stock      8      6.7     26.9    17.6     48.1     5.8   0.09  17.26      0.0   1.00x
+ 1 large   prefetch   8      6.7     23.2    19.3     30.1     6.2   0.09  17.25      0.0   1.16x
+ 1 large   ext4       8      4.9     17.5    14.5     18.9     4.9   0.00  16.79      0.0   1.54x
+ 1 aligned stock      8      9.5     17.6    16.6     22.2     8.7   0.09  34.20      0.0   1.00x
+ 1 aligned prefetch   8      9.5     17.6    16.9     19.3     8.9   0.09  34.20      0.0   1.00x
+ 1 aligned ext4       8      5.2     18.9    16.7     22.9     5.2   0.00  16.79      0.0   0.93x
+ 1 shuffle stock      8    229.3    239.4    72.4    372.5    27.8   6.51  29.90   1189.0   1.00x
+ 1 shuffle prefetch   8    178.0    188.6    64.4    324.1    22.8   6.52  29.89   1191.0   1.27x
+ 1 shuffle ext4       8    408.5    416.4   368.2    481.5    24.4   6.48  16.79      0.0   0.57x
+ 2 wal     stock      8    591.9    605.5   162.1    993.5    41.4   6.51  23.52   1189.0   1.00x
+ 2 wal     prefetch   8     22.2     44.8    28.9    215.1    17.0  10.80  23.52   2046.0  13.52x
+ 2 wal     ext4       8    781.0    789.7   523.2   1023.9    41.1   6.48  16.79      0.0   0.77x
+ 2 small   stock      8    310.4    367.1   172.4    487.5    74.7   2.32  26.27    452.0   1.00x
+ 2 small   prefetch   8     55.4    104.7    94.9    281.2    50.3   2.32  26.27    452.0   3.51x
+ 2 small   ext4       8    410.5    421.6   375.2    580.4    30.8   3.65  16.79      0.0   0.87x
+ 2 large   stock      8      6.6     21.2    16.5     29.5     5.2   0.09  17.27      0.0   1.00x
+ 2 large   prefetch   8      6.2     31.8    20.1    193.2     5.3   0.09  17.26      0.0   0.67x
+ 2 large   ext4       8      4.2     16.0    14.0     18.0     4.2   0.00  16.79      0.0   1.32x
+ 2 aligned stock      8     10.2     18.8    14.5     23.8     8.3   0.09  34.20      0.0   1.00x
+ 2 aligned prefetch   8     12.0     21.1    16.3    241.9    10.7   0.09  34.20      0.0   0.89x
+ 2 aligned ext4       8      5.0     17.6    14.9     20.3     5.0   0.00  16.79      0.0   1.07x
+ 2 shuffle stock      8    479.3    491.3   118.8    675.5    37.6   6.51  29.89   1189.0   1.00x
+ 2 shuffle prefetch   8    444.0    455.2    77.5   1174.2    31.1   6.52  29.89   1191.0   1.08x
+ 2 shuffle ext4       8    777.1    784.2   589.5    999.9    31.0   6.48  16.79      0.0   0.63x
+ 3 wal     stock      8    889.6    963.2   684.0   2975.3   227.4   6.51  23.52   1189.0   1.00x
+ 3 wal     prefetch   8    121.1    175.9    96.6    771.1   108.4  10.80  23.51   2046.0   5.47x
+ 3 wal     ext4       8    478.1    496.2   386.3   1466.4   177.4   6.48  16.79      0.0   1.94x
+ 3 small   stock      8    577.7    804.4   672.7   1807.0   289.3   2.32  26.27    452.0   1.00x
+ 3 small   prefetch   8    219.9    402.3   316.4    950.5   217.1   2.32  26.26    452.0   2.00x
+ 3 small   ext4       8    306.4    322.9   171.2    659.5   186.9   3.65  16.79      0.0   2.49x
+ 3 large   stock      8     18.3    107.3    81.8    161.4    17.3   0.09  17.27      0.0   1.00x
+ 3 large   prefetch   8     26.9    151.4    65.5    270.8    25.4   0.09  17.26      0.0   0.71x
+ 3 large   ext4       8     19.1     33.2    18.3    358.6    19.1   0.00  16.79      0.0   3.23x
+ 3 aligned stock      8     33.6     72.2    56.2    155.6    32.7   0.09  34.20      0.0   1.00x
+ 3 aligned prefetch   8     32.0     73.2    44.6    119.6    30.5   0.09  34.18      0.0   0.99x
+ 3 aligned ext4       8     19.1     31.6    20.5    284.1    19.1   0.00  16.79      0.0   2.28x
+ 3 shuffle stock      8    623.0    685.5   583.6   3297.2   179.0   6.51  29.89   1189.0   1.00x
+ 3 shuffle prefetch   8    957.5   1018.3   587.2   2893.2   296.2   6.52  29.89   1191.0   0.67x
+ 3 shuffle ext4       8    380.0    392.8   267.4    737.5   139.0   6.48  16.79      0.0   1.75x
+
+First run
+VM trace   build      n    write    fsync     min      max     cpu   read     wr   pfmiss   ratio
+ 1 wal     stock      4    332.7    347.5   268.9    394.0    22.2   6.51  23.51   1189.0   1.00x
+ 1 wal     prefetch   4     20.4     36.3    28.2     45.5    19.6  10.80  23.54   2046.0   9.57x
+ 1 wal     ext4       4    439.7    454.3   371.3    476.6    43.5   6.48  16.79      0.0   0.76x
+ 1 small   stock      4    171.7    218.8   162.6    287.2    52.8   2.32  26.28    452.0   1.00x
+ 1 small   prefetch   4     53.8    103.1   101.1    119.3    52.6   2.32  26.27    452.0   2.12x
+ 1 small   ext4       4    230.6    246.7   198.2    266.1    31.7   3.65  16.79      0.0   0.89x
+ 1 large   stock      4      6.5     23.4    17.6     27.0     5.5   0.09  17.27      0.0   1.00x
+ 1 large   prefetch   4      7.1     21.6    19.3     30.1     6.3   0.09  17.25      0.0   1.08x
+ 1 large   ext4       4      4.9     17.0    14.5     18.6     4.9   0.00  16.79      0.0   1.37x
+ 1 aligned stock      4      9.5     16.9    16.6     22.2     8.5   0.09  34.21      0.0   1.00x
+ 1 aligned prefetch   4      9.4     17.3    16.9     18.5     8.9   0.09  34.19      0.0   0.98x
+ 1 aligned ext4       4      5.2     20.7    17.7     21.5     5.2   0.00  16.79      0.0   0.82x
+ 1 shuffle stock      4    229.3    239.4   171.9    296.3    21.2   6.51  29.91   1189.0   1.00x
+ 1 shuffle prefetch   4     60.6     69.8    64.4     92.3    19.0   6.52  29.89   1191.0   3.43x
+ 1 shuffle ext4       4    448.7    455.1   432.0    481.5    24.7   6.48  16.79      0.0   0.53x
+ 2 wal     stock      4    379.6    401.2   162.1    993.5    27.7   6.51  23.54   1189.0   1.00x
+ 2 wal     prefetch   4     22.9     44.1    29.1     70.9    17.8  10.80  23.54   2046.0   9.09x
+ 2 wal     ext4       4    807.2    819.3   523.2   1023.9    45.2   6.48  16.79      0.0   0.49x
+ 2 small   stock      4    314.8    362.1   172.4    487.5    71.2   2.32  26.27    452.0   1.00x
+ 2 small   prefetch   4     55.4     96.6    96.1    115.2    50.2   2.32  26.27    452.0   3.75x
+ 2 small   ext4       4    402.3    411.8   375.2    562.9    29.2   3.65  16.79      0.0   0.88x
+ 2 large   stock      4      5.5     19.1    16.5     21.3     4.7   0.09  17.27      0.0   1.00x
+ 2 large   prefetch   4      6.2     21.9    20.1     28.7     4.9   0.09  17.26      0.0   0.87x
+ 2 large   ext4       4      4.2     17.3    14.6     18.0     4.2   0.00  16.79      0.0   1.11x
+ 2 aligned stock      4      8.9     16.5    14.5     21.8     7.6   0.09  34.20      0.0   1.00x
+ 2 aligned prefetch   4     10.6     19.9    16.3     30.6     8.9   0.09  34.21      0.0   0.83x
+ 2 aligned ext4       4      5.0     17.6    14.9     19.4     5.0   0.00  16.79      0.0   0.94x
+ 2 shuffle stock      4    395.9    404.5   118.8    675.5    24.7   6.51  29.89   1189.0   1.00x
+ 2 shuffle prefetch   4    587.0    598.6   450.8   1174.2    31.1   6.52  29.90   1191.0   0.68x
+ 2 shuffle ext4       4    742.6    750.6   589.5    999.9    28.0   6.48  16.79      0.0   0.54x
+ 3 wal     stock      4    900.4    965.7   829.9   2975.3   269.7   6.51  23.52   1189.0   1.00x
+ 3 wal     prefetch   4    134.1    461.2   168.5    771.1   110.4  10.80  23.51   2046.0   2.09x
+ 3 wal     ext4       4    877.4    890.3   409.0   1466.4   223.0   6.48  16.79      0.0   1.08x
+ 3 small   stock      4    577.7    806.0   773.4   1532.6   300.1   2.32  26.27    452.0   1.00x
+ 3 small   prefetch   4    359.0    638.0   477.4    950.5   353.7   2.32  26.26    452.0   1.26x
+ 3 small   ext4       4    518.5    536.6   171.2    659.5   234.9   3.65  16.79      0.0   1.50x
+ 3 large   stock      4     19.9    155.4    86.4    161.4    18.9   0.09  17.27      0.0   1.00x
+ 3 large   prefetch   4     27.8    141.9   107.8    264.8    25.9   0.09  17.26      0.0   1.10x
+ 3 large   ext4       4     25.0    135.7    18.3    358.6    25.0   0.00  16.79      0.0   1.15x
+ 3 aligned stock      4     36.3     76.9    72.0    155.6    35.1   0.09  34.20      0.0   1.00x
+ 3 aligned prefetch   4     30.6     73.2    55.9     88.0    28.6   0.09  34.18      0.0   1.05x
+ 3 aligned ext4       4     18.3     52.4    20.5    284.1    18.3   0.00  16.79      0.0   1.47x
+ 3 shuffle stock      4    778.7    829.8   610.1   2296.8   236.9   6.51  29.89   1189.0   1.00x
+ 3 shuffle prefetch   4   1327.4   1441.6   690.3   2893.2   269.9   6.52  29.88   1191.0   0.58x
+ 3 shuffle ext4       4    380.0    392.8   267.4    629.4   139.0   6.48  16.79      0.0   2.11x
+
+Reverse run with the sub-record experiment
+VM trace   build      n    write    fsync     min      max     cpu   read     wr   pfmiss   ratio
+ 1 wal     stock      4    378.2    395.9    97.0    462.1    34.2   6.51  23.53   1189.0   1.00x
+ 1 wal     prefetch   4     26.4     40.4    38.1     50.9    23.2  10.80  23.50   2046.0   9.81x
+ 1 wal     narrow     4    357.0    375.7   347.7    388.7    31.6   6.55  23.54   1197.0   1.05x
+ 1 wal     ext4       4    433.0    445.0   423.1    508.3    26.5   6.48  16.79      0.0   0.89x
+ 1 small   stock      4    217.6    273.7   128.6    306.1    69.0   2.32  26.26    452.0   1.00x
+ 1 small   prefetch   4     56.2    106.2   102.8    111.5    54.1   2.32  26.26    452.0   2.58x
+ 1 small   narrow     4     77.1    126.0   116.5    143.6    53.7   2.32  26.28    452.0   2.17x
+ 1 small   ext4       4    251.2    262.3   250.3    306.3    28.7   3.65  16.79      0.0   1.04x
+ 1 large   stock      4      6.8     29.9    26.7     48.1     6.0   0.09  17.26      0.0   1.00x
+ 1 large   prefetch   4      6.6     24.1    20.3     28.6     6.0   0.09  17.25      0.0   1.24x
+ 1 large   narrow     4      6.8     22.8    18.6     26.1     5.9   0.09  17.27      0.0   1.31x
+ 1 large   ext4       4      4.9     17.5    16.3     18.9     4.9   0.00  16.79      0.0   1.71x
+ 1 aligned stock      4      9.5     18.5    17.2     19.4     9.0   0.09  34.20      0.0   1.00x
+ 1 aligned prefetch   4      9.6     18.1    17.1     19.3     8.8   0.09  34.20      0.0   1.02x
+ 1 aligned narrow     4     11.5     19.9    17.4     21.5    10.2   0.09  34.22      0.0   0.93x
+ 1 aligned ext4       4      5.4     17.0    16.7     22.9     5.4   0.00  16.79      0.0   1.08x
+ 1 shuffle stock      4    193.3    206.2    72.4    372.5    35.0   6.51  29.89   1189.0   1.00x
+ 1 shuffle prefetch   4    304.7    316.0   285.0    324.1    32.9   6.52  29.88   1191.0   0.65x
+ 1 shuffle narrow     4    301.3    312.6   292.9    363.9    33.9   6.51  29.90   1189.0   0.66x
+ 1 shuffle ext4       4    366.3    372.3   368.2    400.9    20.4   6.48  16.79      0.0   0.55x
+ 2 wal     stock      4    624.4    641.2   577.8    652.3    46.1   6.51  23.52   1189.0   1.00x
+ 2 wal     prefetch   4     21.1     88.3    28.9    215.1    17.0  10.80  23.51   2046.0   7.27x
+ 2 wal     narrow     4    271.1    287.2   218.9    373.0    28.8   6.55  23.52   1197.0   2.23x
+ 2 wal     ext4       4    763.1    773.3   715.0    925.3    41.1   6.48  16.79      0.0   0.83x
+ 2 small   stock      4    310.4    367.1   307.4    408.0    76.8   2.32  26.26    452.0   1.00x
+ 2 small   prefetch   4     58.6    153.0    94.9    281.2    55.5   2.32  26.26    452.0   2.40x
+ 2 small   narrow     4     65.9    109.5   107.1    116.3    50.2   2.32  26.26    452.0   3.35x
+ 2 small   ext4       4    417.1    428.5   421.6    580.4    30.8   3.65  16.79      0.0   0.86x
+ 2 large   stock      4      7.8     25.0    21.2     29.5     6.3   0.09  17.27      0.0   1.00x
+ 2 large   prefetch   4      6.4    102.3    35.0    193.2     5.4   0.09  17.26      0.0   0.24x
+ 2 large   narrow     4      7.3     22.7    16.5     23.9     6.5   0.09  17.26      0.0   1.10x
+ 2 large   ext4       4      4.2     16.0    14.0     16.1     4.2   0.00  16.79      0.0   1.57x
+ 2 aligned stock      4     11.9     21.4    17.2     23.8    10.2   0.09  34.20      0.0   1.00x
+ 2 aligned prefetch   4     12.0     87.0    17.2    241.9    11.3   0.09  34.20      0.0   0.25x
+ 2 aligned narrow     4      9.0     17.3    17.0     17.4     8.0   0.09  34.20      0.0   1.24x
+ 2 aligned ext4       4      5.0     18.6    16.6     20.3     5.0   0.00  16.79      0.0   1.15x
+ 2 shuffle stock      4    479.3    491.3   470.7    566.7    45.7   6.51  29.89   1189.0   1.00x
+ 2 shuffle prefetch   4    180.2    302.9    77.5    459.6    32.1   6.52  29.89   1191.0   1.62x
+ 2 shuffle narrow     4    199.1    209.2   153.9    264.7    19.6   6.51  29.89   1189.0   2.35x
+ 2 shuffle ext4       4    777.1    784.2   754.2    868.5    31.9   6.48  16.79      0.0   0.63x
+ 3 wal     stock      4    808.7    916.8   684.0   2232.8   186.8   6.51  23.54   1189.0   1.00x
+ 3 wal     prefetch   4     63.5    129.8    96.6    183.4    58.9  10.80  23.50   2046.0   7.06x
+ 3 wal     narrow     4   1270.8   1339.7   725.1   2222.2   321.5   6.55  23.53   1197.0   0.68x
+ 3 wal     ext4       4    397.7    414.5   386.3    641.2   168.9   6.48  16.79      0.0   2.21x
+ 3 small   stock      4    564.0    751.9   672.7   1807.0   275.7   2.32  26.27    452.0   1.00x
+ 3 small   prefetch   4    170.6    320.9   316.4    327.2   167.8   2.32  26.26    452.0   2.34x
+ 3 small   narrow     4    257.3    461.0   357.8    682.5   219.2   2.32  26.28    452.0   1.63x
+ 3 small   ext4       4    296.8    308.4   233.6    332.0   156.0   3.65  16.79      0.0   2.44x
+ 3 large   stock      4     17.1     95.3    81.8    111.0    15.5   0.09  17.27      0.0   1.00x
+ 3 large   prefetch   4     22.3    175.5    65.5    270.8    21.8   0.09  17.25      0.0   0.54x
+ 3 large   narrow     4     21.8     88.0    78.9    128.8    21.0   0.09  17.27      0.0   1.08x
+ 3 large   ext4       4     14.2     28.2    20.8     33.6    14.2   0.00  16.79      0.0   3.38x
+ 3 aligned stock      4     33.4     66.5    56.2     72.5    30.6   0.09  34.20      0.0   1.00x
+ 3 aligned prefetch   4     32.0     75.3    44.6    119.6    30.5   0.09  34.19      0.0   0.88x
+ 3 aligned narrow     4     34.9     74.6    57.5    142.2    32.3   0.09  34.21      0.0   0.89x
+ 3 aligned ext4       4     19.1     31.6    21.8     42.3    19.1   0.00  16.79      0.0   2.10x
+ 3 shuffle stock      4    579.7    646.7   583.6   3297.2   173.8   6.51  29.88   1189.0   1.00x
+ 3 shuffle prefetch   4    819.2    853.1   587.2   1654.1   296.2   6.52  29.89   1191.0   0.76x
+ 3 shuffle narrow     4    584.5    624.9   525.6   2045.6   191.4   6.51  29.90   1189.0   1.03x
+ 3 shuffle ext4       4    513.2    524.8   300.1    737.5   142.0   6.48  16.79      0.0   1.23x
+
+one.log
+VM trace   build      n    write    fsync     min      max     cpu   read     wr   pfmiss   ratio
+ 1 wal     stock      4    351.2    362.2   150.0    448.3    28.9   6.51  23.52   1189.0   1.00x
+ 1 wal     prefetch   4    227.2    241.7   144.9    250.8    23.0   7.74  23.52   1421.0   1.50x
+ 1 small   stock      4    164.1    209.3   135.1    255.0    53.1   2.32  26.26    452.0   1.00x
+ 1 small   prefetch   4     80.1    126.6   114.3    144.1    55.2   2.32  26.26    452.0   1.65x
+ 1 large   stock      4      6.8     23.1    18.3     29.0     5.8   0.09  17.26      0.0   1.00x
+ 1 large   prefetch   4      6.9     22.0    17.9     30.5     5.8   0.09  17.26      0.0   1.05x
+ 1 aligned stock      4     10.0     18.0    16.8     20.7     9.2   0.09  34.20      0.0   1.00x
+ 1 aligned prefetch   4      9.4     18.0    17.1     19.3     9.0   0.09  34.20      0.0   1.00x
+ 1 shuffle stock      4    197.7    207.8    99.1    307.9    19.7   6.51  29.88   1189.0   1.00x
+ 1 shuffle prefetch   4    232.2    243.7   143.1    313.2    23.8   6.51  29.89   1189.0   0.85x
+ 2 wal     stock      4    406.4    419.1   201.8    465.0    22.6   6.51  23.52   1189.0   1.00x
+ 2 wal     prefetch   4    265.4    278.6    98.6    574.9    28.7   7.74  23.50   1421.0   1.50x
+ 2 small   stock      4    185.8    228.5   151.3    343.2    52.5   2.32  26.26    452.0   1.00x
+ 2 small   prefetch   4    111.9    152.5    98.1    181.5    51.5   2.32  26.26    452.0   1.50x
+ 2 large   stock      4      5.5     16.6    15.6     27.6     4.6   0.09  17.26      0.0   1.00x
+ 2 large   prefetch   4      5.5     18.5    15.2     39.3     4.6   0.09  17.25      0.0   0.90x
+ 2 aligned stock      4      9.1     16.2    15.0     18.4     7.6   0.09  34.19      0.0   1.00x
+ 2 aligned prefetch   4      8.2     16.2    14.5     19.7     7.5   0.09  34.19      0.0   1.00x
+ 2 shuffle stock      4    287.5    296.3    69.1    545.9    21.6   6.51  29.88   1189.0   1.00x
+ 2 shuffle prefetch   4    298.2    307.7   154.3    444.7    23.2   6.51  29.88   1189.0   0.96x
+ 3 wal     stock      4   1614.0   1756.5   858.3   3418.1   288.3   6.51  23.51   1189.0   1.00x
+ 3 wal     prefetch   4    659.3    716.8   523.6   1512.7   223.7   7.74  23.51   1421.0   2.45x
+ 3 small   stock      4    934.7   1449.7   664.6   1817.5   312.7   2.32  26.26    452.0   1.00x
+ 3 small   prefetch   4    526.7    748.5   397.5   1805.7   385.2   2.32  26.26    452.0   1.94x
+ 3 large   stock      4     28.6    119.6    90.3    353.8    25.3   0.09  17.27      0.0   1.00x
+ 3 large   prefetch   4     20.8    103.7    82.0    664.7    18.9   0.09  17.26      0.0   1.15x
+ 3 aligned stock      4     48.5     93.5    74.0    264.6    45.8   0.09  34.18      0.0   1.00x
+ 3 aligned prefetch   4     49.2    108.7    65.4    303.8    45.8   0.09  34.20      0.0   0.86x
+ 3 shuffle stock      4   1164.5   1307.8   634.3   7906.9   353.4   6.51  29.89   1189.0   1.00x
+ 3 shuffle prefetch   4    645.2    715.7   474.1   1502.0   197.2   6.51  29.89   1189.0   1.83x
+
+four.log
+VM trace   build      n    write    fsync     min      max     cpu   read     wr   pfmiss   ratio
+ 1 wal     stock      4    380.8    394.6   374.6    441.9    41.2   6.51  23.52   1189.0   1.00x
+ 1 wal     prefetch   4    126.2    136.6    57.2    162.9    27.9   8.38  23.53   1548.0   2.89x
+ 1 small   stock      4    215.3    271.7   233.6    305.3    68.2   2.32  26.26    452.0   1.00x
+ 1 small   prefetch   4     68.7    116.3   106.4    143.3    55.7   2.32  26.27    452.0   2.34x
+ 1 large   stock      4      6.9     29.9    26.0     41.0     6.2   0.09  17.26      0.0   1.00x
+ 1 large   prefetch   4      7.1     28.3    24.9     29.9     6.0   0.09  17.27      0.0   1.06x
+ 1 aligned stock      4      9.8     17.8    17.7     18.0     9.2   0.09  34.20      0.0   1.00x
+ 1 aligned prefetch   4     10.4     19.3    18.2     25.9     9.5   0.09  34.20      0.0   0.92x
+ 1 shuffle stock      4    294.8    306.8   293.3    404.3    39.7   6.51  29.89   1189.0   1.00x
+ 1 shuffle prefetch   4    297.6    310.0   276.8    360.2    39.7   6.52  29.89   1190.0   0.99x
+ 2 wal     stock      4    149.9    158.8   123.0    372.7    15.8   6.51  23.53   1189.0   1.00x
+ 2 wal     prefetch   4    100.8    159.0    84.4    402.2    23.2   8.39  23.53   1548.0   1.00x
+ 2 small   stock      4    155.9    197.3   180.9    199.1    49.8   2.32  26.26    452.0   1.00x
+ 2 small   prefetch   4     67.8    218.9   141.6    297.4    59.1   2.32  26.27    452.0   0.90x
+ 2 large   stock      4      5.2     18.0    13.8     19.3     4.6   0.09  17.26      0.0   1.00x
+ 2 large   prefetch   4      5.7    106.4    30.9    199.6     4.7   0.09  17.27      0.0   0.17x
+ 2 aligned stock      4      7.8     16.6    13.8     23.0     7.3   0.09  34.20      0.0   1.00x
+ 2 aligned prefetch   4      9.2    133.8    24.9    170.1     7.5   0.09  34.20      0.0   0.12x
+ 2 shuffle stock      4     65.6     72.6    62.1    146.9    13.7   6.51  29.89   1189.0   1.00x
+ 2 shuffle prefetch   4    230.3    294.1   194.0    444.4    20.8   6.52  29.89   1190.0   0.25x
+ 3 wal     stock      4   1515.1   1575.7   835.4   3672.8   360.7   6.51  23.52   1189.0   1.00x
+ 3 wal     prefetch   4    595.1    667.6   263.9   2100.9   275.3   8.39  23.52   1548.0   2.36x
+ 3 small   stock      4    543.1    701.9   560.1   1343.9   281.0   2.32  26.26    452.0   1.00x
+ 3 small   prefetch   4    296.6    555.0   427.1    669.7   272.2   2.32  26.26    452.0   1.26x
+ 3 large   stock      4     19.1     93.5    76.1    124.2    17.4   0.09  17.25      0.0   1.00x
+ 3 large   prefetch   4     21.1    168.6    82.8    403.1    18.3   0.09  17.25      0.0   0.55x
+ 3 aligned stock      4     31.7     61.8    55.5     69.6    30.8   0.09  34.19      0.0   1.00x
+ 3 aligned prefetch   4     39.0    111.6    47.9    130.9    35.8   0.09  34.20      0.0   0.55x
+ 3 shuffle stock      4    729.3    836.2   538.7   1708.2   205.1   6.51  29.89   1189.0   1.00x
+ 3 shuffle prefetch   4    618.5    662.2   509.9   1840.9   176.9   6.52  29.89   1190.0   1.26x
+
+Guest sync=disabled, fsync returns without waiting for stable storage
+VM trace   build      n    write    fsync     min      max     cpu   read     wr   pfmiss   ratio
+ 1 wal     stock      4    378.9    378.9    95.1    398.3    29.2   6.51  16.86   1189.0   1.00x
+ 1 wal     narrow     4    372.3    372.3   337.9    423.3    28.8   6.55  16.86   1197.0   1.02x
+ 1 small   stock      4    208.7    208.7    77.7    235.9    57.5   2.32  16.84    452.0   1.00x
+ 1 small   narrow     4     70.0     70.0    68.5     80.8    49.9   2.32  16.86    452.0   2.98x
+ 1 large   stock      4      6.6      6.6     6.0      7.8     5.8   0.09  16.85      0.0   1.00x
+ 1 large   narrow     4      6.5      6.5     6.3      8.3     5.8   0.09  16.86      0.0   1.01x
+ 1 aligned stock      4      9.1      9.1     8.9     12.7     8.7   0.09  16.85      0.0   1.00x
+ 1 aligned narrow     4      9.2      9.2     8.7     11.8     8.6   0.09  16.85      0.0   0.99x
+ 1 shuffle stock      4    221.9    221.9    46.4    317.1    26.0   6.51  16.84   1189.0   1.00x
+ 1 shuffle narrow     4    258.7    258.7   228.4    318.9    21.3   6.51  16.86   1189.0   0.86x
+ 2 wal     stock      4    568.6    568.6   526.8    576.5    54.8   6.51  16.85   1189.0   1.00x
+ 2 wal     narrow     4    604.1    604.1   578.5   3852.4    54.7   6.55  16.86   1197.0   0.94x
+ 2 small   stock      4    261.6    261.6   245.9    286.2    73.1   2.32  16.85    452.0   1.00x
+ 2 small   narrow     4     92.9     92.9    78.0    101.6    56.9   2.32  16.84    452.0   2.82x
+ 2 large   stock      4      6.7      6.7     6.0      7.2     5.6   0.09  16.84      0.0   1.00x
+ 2 large   narrow     4      7.7      7.8     6.5     11.8     6.5   0.09  16.84      0.0   0.86x
+ 2 aligned stock      4      9.8      9.9     9.1     12.9     8.5   0.09  16.84      0.0   1.00x
+ 2 aligned narrow     4     12.5     12.5    10.3     14.2    11.7   0.09  16.84      0.0   0.79x
+ 2 shuffle stock      4    432.0    432.0   429.4    433.6    48.3   6.51  16.83   1189.0   1.00x
+ 2 shuffle narrow     4    490.9    490.9   408.4    546.1    52.0   6.51  16.85   1189.0   0.88x
+ 3 wal     stock      4    550.2    550.2   296.7    565.9   167.1   6.51  16.87   1189.0   1.00x
+ 3 wal     narrow     4    568.3    568.3   435.3    630.7   159.1   6.55  16.86   1197.0   0.97x
+ 3 small   stock      4    363.5    363.5   273.8    498.2   219.4   2.32  16.84    452.0   1.00x
+ 3 small   narrow     4    286.4    286.4   196.4    342.7   241.3   2.32  16.86    452.0   1.27x
+ 3 large   stock      4     20.6     20.6    13.1     46.8    15.7   0.09  16.85      0.0   1.00x
+ 3 large   narrow     4     16.4     16.4    12.9     20.2    14.7   0.09  16.86      0.0   1.26x
+ 3 aligned stock      4     27.0     27.0    23.8     29.4    23.7   0.09  16.85      0.0   1.00x
+ 3 aligned narrow     4     24.9     24.9    21.6     38.4    23.6   0.09  16.86      0.0   1.08x
+ 3 shuffle stock      4    697.7    697.7   373.4    764.4   190.0   6.51  16.84   1189.0   1.00x
+ 3 shuffle narrow     4    679.9    679.9   524.9    999.1   208.0   6.51  16.84   1189.0   1.03x

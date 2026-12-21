@@ -1,0 +1,17 @@
+kprobe:zpl_iter_write /comm=="postgres"/ {
+  $f=((struct kiocb*)arg0)->ki_filp;
+  if ($f->f_inode->i_sb->s_dev==37 && str($f->f_path.dentry->d_parent->d_name.name,8)=="pg_wal") {
+    $ino=$f->f_inode->i_ino;
+    if (!@id[$ino]) { @i++;@id[$ino]=@i; }
+    @k[tid]=@id[$ino];
+    @p[tid]=(uint64)((struct kiocb*)arg0)->ki_pos;
+    @sz[tid]=$f->f_inode->i_size;
+    @t[tid]=nsecs;
+  }
+}
+kretprobe:zpl_iter_write /@t[tid]/ {
+  printf("%llu %llu %llu %lld %lld\n",@t[tid],@k[tid],@p[tid],retval,@sz[tid]);
+  delete(@t[tid]);delete(@k[tid]);delete(@p[tid]);delete(@sz[tid]);
+}
+interval:s:180 {exit();}
+END {clear(@t);clear(@k);clear(@p);clear(@sz);clear(@id);clear(@i);}
