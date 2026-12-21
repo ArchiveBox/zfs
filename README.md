@@ -1,8 +1,47 @@
-![img](https://openzfs.github.io/openzfs-docs/_static/img/logo/480px-Open-ZFS-Secondary-Logo-Colour-halfsize.png)
+<p align="center">
+  <a href="https://archivebox.io"><img src="https://archivebox.io/icon.png" height="64" alt="ArchiveBox"></a>
+  &nbsp;&nbsp;&nbsp;
+  <a href="https://openzfs.org/"><img src="https://openzfs.github.io/openzfs-docs/_static/img/logo/480px-Open-ZFS-Secondary-Logo-Colour-halfsize.png" height="64" alt="OpenZFS"></a>
+</p>
 
-OpenZFS is an advanced file system and volume manager which was originally
-developed for Solaris and is now maintained by the OpenZFS community.
-This repository contains the code for running OpenZFS on Linux and FreeBSD.
+<p align="center">
+  <strong>ArchiveBox/zfs</strong> &nbsp;·&nbsp; A fork of <a href="https://github.com/openzfs/zfs">OpenZFS</a> for faster small writes, less write amplification and faster directory scans.
+</p>
+
+<p align="center">
+  <a href="https://github.com/ArchiveBox/zfs/tree/benchmarks">Benchmarks</a> ·
+  <a href="https://github.com/ArchiveBox/zfs/tree/benchmarks/zil">Chrome cache trace</a> ·
+  <a href="#installation">Installation</a> ·
+  <a href="#supported-kernels-and-distributions">Supported kernels</a>
+</p>
+
+ArchiveBox saves downloads in small chunks, reuses SQLite journals and scans thousands of small directories. These patches reduce memory copies as files grow, skip obsolete journal writes and avoid opening a directory’s ZAP twice to confirm the end of a listing.
+
+**Choose a branch to try a patch.** `master` tracks upstream OpenZFS with this README.
+
+| Branch | What changes | Review |
+| --- | --- | --- |
+| [`zfs-write-growth`](https://github.com/ArchiveBox/zfs/tree/zfs-write-growth) | Copies the first block less often as a file grows. | [#20331](https://github.com/openzfs/zfs/pull/20331) |
+| [`zil-truncate`](https://github.com/ArchiveBox/zfs/tree/zil-truncate) | Skips deferred writes discarded by a truncate to zero. | [#20344](https://github.com/openzfs/zfs/pull/20344) |
+| [`dmu-tx-write`](https://github.com/ArchiveBox/zfs/tree/dmu-tx-write) | Skips empty root ZIOs for cached overwrites. | [#20332](https://github.com/openzfs/zfs/pull/20332) |
+| [`readdir-eof`](https://github.com/ArchiveBox/zfs/tree/readdir-eof) | Reuses the last end-of-directory offset on Linux. | [#20345](https://github.com/openzfs/zfs/pull/20345) |
+| [`dbufstats-objset`](https://github.com/ArchiveBox/zfs/tree/dbufstats-objset) | Counts only the ARC test dataset's buffers. | [#20333](https://github.com/openzfs/zfs/pull/20333) |
+
+```sh
+git clone --branch zfs-write-growth https://github.com/ArchiveBox/zfs.git
+```
+
+| Workload | Individual patch results across three Linux guests |
+| --- | --- |
+| [8 KiB appends to 4 MiB files](https://github.com/ArchiveBox/zfs/blob/benchmarks/x86_64.txt) · 4 MiB records | **4.28–5.30× faster** through `sync(2)` |
+| [1,698 files](https://github.com/ArchiveBox/zfs/blob/benchmarks/x86_64.txt) · 1 KiB writes, 1 MiB records | **1.21–1.26× faster** through `sync(2)` |
+| [Chrome cache replay](https://github.com/ArchiveBox/zfs/blob/benchmarks/zil/journal.png) · 30,981 writes to six files | **25–28% fewer bytes** written to the guest disk |
+| [4 KiB overwrites](https://github.com/ArchiveBox/zfs/blob/benchmarks/x86_64.txt) · warm cache, 128 KiB records | **7–11% less system CPU time** before sync |
+| [12,000 directories](https://github.com/ArchiveBox/zfs/blob/benchmarks/readdir/readdir.png) · 23,844 entries, warm cache | **1.10–1.34× faster** listings with LZ4 |
+
+[Compare all four patches with stock ZFS and ext4](https://github.com/ArchiveBox/zfs/blob/benchmarks/combined/results.txt). To reproduce the benchmark build, apply the [combined patch](https://github.com/ArchiveBox/zfs/blob/benchmarks/combined/combined.patch) to [OpenZFS `8596f6343`](https://github.com/openzfs/zfs/commit/8596f6343cf1a78f5d1608e4c514ac7e5122a1b0).
+
+Record size matters. In [separate runs timed through `zpool sync`](https://github.com/ArchiveBox/zfs/blob/benchmarks/x86_64.txt), 8 KiB appends ran 3.49–5.60× as fast with 4 MiB records and 0.89–0.98× as fast with 128 KiB records. At 128 KiB, one append already covers the growth step.
 
 [![codecov](https://codecov.io/gh/openzfs/zfs/branch/master/graph/badge.svg)](https://codecov.io/gh/openzfs/zfs)
 [![coverity](https://scan.coverity.com/projects/1973/badge.svg)](https://scan.coverity.com/projects/openzfs-zfs)
