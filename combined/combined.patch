@@ -1,0 +1,290 @@
+diff --git a/include/os/linux/zfs/sys/zfs_znode_impl.h b/include/os/linux/zfs/sys/zfs_znode_impl.h
+index 17330936e5230f2fc80cc2c9958c904fe81afee2..2b30f8cf94ebff1c11a95e1106b68db65990e931 100644
+--- a/include/os/linux/zfs/sys/zfs_znode_impl.h
++++ b/include/os/linux/zfs/sys/zfs_znode_impl.h
+@@ -36,6 +36,7 @@ extern "C" {
+ 
+ #define	ZNODE_OS_FIELDS			\
+ 	inode_timespec_t z_btime; /* creation/birth time (cached) */ \
++	uint64_t	z_dir_eof; /* last end of directory cookie */ \
+ 	struct inode	z_inode;
+ 
+ /*
+diff --git a/module/os/linux/zfs/zfs_dir.c b/module/os/linux/zfs/zfs_dir.c
+index d94cabad9e36158b0cc1d829dd86eca8dc7735b0..33e5b5d8ca0d1e00fc3855b17fbd93890dffbb42 100644
+--- a/module/os/linux/zfs/zfs_dir.c
++++ b/module/os/linux/zfs/zfs_dir.c
+@@ -871,6 +871,8 @@ zfs_link_create(zfs_dirlock_t *dl, znode_t *zp, dmu_tx_t *tx, int flag)
+ 	mutex_exit(&zp->z_lock);
+ 
+ 	mutex_enter(&dzp->z_lock);
++	/* A new name can sort after the last readdir cookie. */
++	dzp->z_dir_eof = 0;
+ 	dzp->z_size++;
+ 	if (zp_is_dir)
+ 		inc_nlink(ZTOI(dzp));
+@@ -1071,6 +1073,7 @@ zfs_link_destroy(zfs_dirlock_t *dl, znode_t *zp, dmu_tx_t *tx, int flag,
+ 	}
+ 
+ 	mutex_enter(&dzp->z_lock);
++	dzp->z_dir_eof = 0;
+ 	dzp->z_size--;		/* one dirent removed */
+ 	if (zp_is_dir)
+ 		drop_nlink(ZTOI(dzp));	/* ".." link from zp */
+diff --git a/module/os/linux/zfs/zfs_vnops_os.c b/module/os/linux/zfs/zfs_vnops_os.c
+index f4250147d7c67f5eb1cae60bf2f7d927ead2c8a8..ef92b18b0a150562a8a2c76d4e0a3f5d627a7a0d 100644
+--- a/module/os/linux/zfs/zfs_vnops_os.c
++++ b/module/os/linux/zfs/zfs_vnops_os.c
+@@ -1613,11 +1613,26 @@ zfs_readdir(struct inode *ip, struct dir_context *ctx, cred_t *cr)
+ 	uint8_t		type;
+ 	int		done = 0;
+ 	uint64_t	parent;
++	uint64_t	seq;
+ 	uint64_t	offset; /* must be unsigned; checks for < 1 */
+ 
+ 	if ((error = zfs_enter_verify_zp(zfsvfs, zp, FTAG)) != 0)
+ 		return (error);
+ 
++	/*
++	 * After returning the last entries, getdents calls us again to
++	 * get a zero-length result. Avoid reopening the ZAP to confirm
++	 * the same EOF. Offsets through 3 depend on the visibility of
++	 * the control directory, so never cache them.
++	 */
++	mutex_enter(&zp->z_lock);
++	seq = atomic_load_64(&zp->z_seq);
++	if (ctx->pos > 3 && (uint64_t)ctx->pos == zp->z_dir_eof) {
++		mutex_exit(&zp->z_lock);
++		goto out;
++	}
++	mutex_exit(&zp->z_lock);
++
+ 	if ((error = sa_lookup(zp->z_sa_hdl, SA_ZPL_PARENT(zfsvfs),
+ 	    &parent, sizeof (parent))) != 0)
+ 		goto out;
+@@ -1726,6 +1741,13 @@ zfs_readdir(struct inode *ip, struct dir_context *ctx, cred_t *cr)
+ 		}
+ 		ctx->pos = offset;
+ 	}
++	if (error == ENOENT && offset > 3) {
++		/* Do not reinstate an EOF invalidated during iteration. */
++		mutex_enter(&zp->z_lock);
++		if (seq == atomic_load_64(&zp->z_seq))
++			zp->z_dir_eof = offset;
++		mutex_exit(&zp->z_lock);
++	}
+ 	zp->z_zn_prefetch = B_FALSE; /* a lookup will re-enable pre-fetching */
+ 
+ update:
+diff --git a/module/os/linux/zfs/zfs_znode_os.c b/module/os/linux/zfs/zfs_znode_os.c
+index b16735c802da1bf650bc25f13e7395d3c6c53555..186d5fa0114a1370ee145e3edbef181592f70587 100644
+--- a/module/os/linux/zfs/zfs_znode_os.c
++++ b/module/os/linux/zfs/zfs_znode_os.c
+@@ -434,6 +434,7 @@ zfs_inode_set_ops(zfsvfs_t *zfsvfs, struct inode *ip)
+ 	case S_IFDIR:
+ 		ip->i_op = &zpl_dir_inode_operations;
+ 		ip->i_fop = &zpl_dir_file_operations;
++		ITOZ(ip)->z_dir_eof = 0;
+ 		ITOZ(ip)->z_zn_prefetch = B_TRUE;
+ 		break;
+ 
+@@ -1315,6 +1316,8 @@ zfs_rezget(znode_t *zp)
+ 	}
+ 
+ 	zp->z_projid = projid;
++	/* A receive or rollback can replace the directory contents. */
++	zp->z_dir_eof = 0;
+ 
+ 	/*
+ 	 * Reload z_has_seq and z_seq from disk so stale in-core state from
+diff --git a/module/zfs/dmu_tx.c b/module/zfs/dmu_tx.c
+index 6b545be60fe934096a9f9348119219ddec0474d3..b73ac1bf74ccce0a1f599e654eab08f20e736587 100644
+--- a/module/zfs/dmu_tx.c
++++ b/module/zfs/dmu_tx.c
+@@ -250,12 +250,32 @@ dmu_tx_count_write(dmu_tx_hold_t *txh, uint64_t off, uint64_t len)
+ 			}
+ 		}
+ 	} else {
+-		zio_t *zio = zio_root(dn->dn_objset->os_spa,
+-		    NULL, NULL, ZIO_FLAG_CANFAIL);
++		uint64_t start = off >> dn->dn_datablkshift;
++		uint64_t end = (off + len - 1) >> dn->dn_datablkshift;
++		boolean_t first = P2PHASE(off, dn->dn_datablksz) ||
++		    len < dn->dn_datablksz;
++		boolean_t last = end != start && end <= dnode_maxblkid(dn) &&
++		    P2PHASE(off + len, dn->dn_datablksz);
++		uint64_t ibegin = 0, iend = 0;
++		if (dn->dn_nlevels > 1) {
++			int shift = dn->dn_indblkshift - SPA_BLKPTRSHIFT;
++			ibegin = (start >> shift) + 1;
++			iend = end >> shift;
++		}
++
++		/*
++		 * Only parallel reads need a shared root.  For a single
++		 * check, dbuf_read() creates its own root on a cache miss
++		 * and avoids the ZIO pipeline entirely on a hit.
++		 */
++		zio_t *zio = NULL;
++		if ((first && last) || ibegin < iend) {
++			zio = zio_root(dn->dn_objset->os_spa,
++			    NULL, NULL, ZIO_FLAG_CANFAIL);
++		}
+ 
+ 		/* first level-0 block */
+-		uint64_t start = off >> dn->dn_datablkshift;
+-		if (P2PHASE(off, dn->dn_datablksz) || len < dn->dn_datablksz) {
++		if (first) {
+ 			err = dmu_tx_check_ioerr(zio, dn, 0, start);
+ 			if (err != 0) {
+ 				txh->txh_tx->tx_err = err;
+@@ -263,9 +283,7 @@ dmu_tx_count_write(dmu_tx_hold_t *txh, uint64_t off, uint64_t len)
+ 		}
+ 
+ 		/* last level-0 block */
+-		uint64_t end = (off + len - 1) >> dn->dn_datablkshift;
+-		if (end != start && end <= dnode_maxblkid(dn) &&
+-		    P2PHASE(off + len, dn->dn_datablksz)) {
++		if (last) {
+ 			err = dmu_tx_check_ioerr(zio, dn, 0, end);
+ 			if (err != 0) {
+ 				txh->txh_tx->tx_err = err;
+@@ -273,15 +291,10 @@ dmu_tx_count_write(dmu_tx_hold_t *txh, uint64_t off, uint64_t len)
+ 		}
+ 
+ 		/* level-1 blocks */
+-		if (dn->dn_nlevels > 1) {
+-			int shft = dn->dn_indblkshift - SPA_BLKPTRSHIFT;
+-			for (uint64_t i = (start >> shft) + 1;
+-			    i < end >> shft; i++) {
+-				err = dmu_tx_check_ioerr(zio, dn, 1, i);
+-				if (err != 0) {
+-					txh->txh_tx->tx_err = err;
+-				}
+-			}
++		for (uint64_t i = ibegin; i < iend; i++) {
++			err = dmu_tx_check_ioerr(zio, dn, 1, i);
++			if (err != 0)
++				txh->txh_tx->tx_err = err;
+ 		}
+ 
+ 		err = zio_wait(zio);
+@@ -319,21 +332,12 @@ dmu_tx_count_append(dmu_tx_hold_t *txh, uint64_t off, uint64_t len)
+ 			}
+ 		}
+ 	} else {
+-		zio_t *zio = zio_root(dn->dn_objset->os_spa,
+-		    NULL, NULL, ZIO_FLAG_CANFAIL);
+-
+-		/* first level-0 block */
++		/* An append never needs more than one read. */
+ 		uint64_t start = off >> dn->dn_datablkshift;
+ 		if (P2PHASE(off, dn->dn_datablksz) || len < dn->dn_datablksz) {
+-			err = dmu_tx_check_ioerr(zio, dn, 0, start);
+-			if (err != 0) {
++			err = dmu_tx_check_ioerr(NULL, dn, 0, start);
++			if (err != 0)
+ 				txh->txh_tx->tx_err = err;
+-			}
+-		}
+-
+-		err = zio_wait(zio);
+-		if (err != 0) {
+-			txh->txh_tx->tx_err = err;
+ 		}
+ 	}
+ }
+diff --git a/module/zfs/zfs_vnops.c b/module/zfs/zfs_vnops.c
+index f646e7d32d572548fd6264088991a82946d63e3d..265f5f1a2859525953fd09259423acc019a0f61f 100644
+--- a/module/zfs/zfs_vnops.c
++++ b/module/zfs/zfs_vnops.c
+@@ -834,8 +834,24 @@ zfs_write(znode_t *zp, zfs_uio_t *uio, int ioflag, cred_t *cr)
+ 			} else {
+ 				blksz = zfsvfs->z_max_blksz;
+ 			}
+-			blksz = MIN(blksz, P2ROUNDUP(end_size,
+-			    SPA_MINBLOCKSIZE));
++
++			/*
++			 * Each growth copies the whole first block.  Rounding
++			 * every small append to a sector makes the total copy
++			 * cost quadratic.  Grow in power-of-two steps of at
++			 * most 1/16 of the old block.  Only round up small
++			 * appends, so a single write, a sparse extension or
++			 * a large final write gets no extra padding.
++			 */
++			uint64_t align = SPA_MINBLOCKSIZE;
++			if (woff != 0 && woff == zp->z_size &&
++			    zp->z_blksz >= 32 * SPA_MINBLOCKSIZE) {
++				uint64_t step =
++				    1ULL << (highbit64(zp->z_blksz) - 5);
++				if (n < step)
++					align = step;
++			}
++			blksz = MIN(blksz, P2ROUNDUP(end_size, align));
+ 			blksz = MAX(blksz, zp->z_blksz);
+ 		} else {
+ 			blksz = zp->z_blksz;
+diff --git a/module/zfs/zil.c b/module/zfs/zil.c
+index 8c82bb86305fa832de78b1cede3855c6db121377..71d01b00972677821d42ee031cdc8b0cca2c8a0b 100644
+--- a/module/zfs/zil.c
++++ b/module/zfs/zil.c
+@@ -3038,7 +3038,7 @@ zil_get_commit_list(zilog_t *zilog)
+ 		ASSERT(zilog_is_dirty_in_txg(zilog, txg) ||
+ 		    spa_freeze_txg(zilog->zl_spa) != UINT64_MAX);
+ 		list_t *sync_list = &itxg->itxg_itxs->i_sync_list;
+-		itx_t *itx = NULL;
++		itx_t *itx = NULL, *first = NULL;
+ 		if (unlikely(zilog->zl_suspend > 0)) {
+ 			/*
+ 			 * ZIL was just suspended, but we lost the race.
+@@ -3048,19 +3048,47 @@ zil_get_commit_list(zilog_t *zilog)
+ 			if (!list_is_empty(sync_list))
+ 				wtxg = MAX(wtxg, txg);
+ 		} else {
+-			itx = list_head(sync_list);
++			first = list_head(sync_list);
++			itx = list_tail(sync_list);
+ 			list_move_tail(commit_list, sync_list);
+ 		}
+ 
+ 		mutex_exit(&itxg->itxg_lock);
+ 
++		/*
++		 * Size the new records backwards.  A file truncated to zero
++		 * and rewritten before fsync can have many old writes below
++		 * its new EOF.  WR_NEED_COPY would read the replacement data
++		 * for each of them, only to discard it on replay.  Skip an
++		 * uninterrupted run of such writes immediately before the
++		 * truncate.  In particular, never cross a commit waiter.
++		 */
++		uint64_t truncated = 0;
+ 		while (itx != NULL) {
++			itx_t *prev = itx == first ? NULL :
++			    list_prev(commit_list, itx);
++			lr_t *lr = &itx->itx_lr;
++			if (truncated != 0 && lr->lrc_txtype == TX_WRITE &&
++			    !itx->itx_sync && itx->itx_callback == NULL &&
++			    itx->itx_wr_state == WR_NEED_COPY &&
++			    ((lr_write_t *)lr)->lr_foid == truncated) {
++				list_remove(commit_list, itx);
++				zil_itx_destroy(itx, 0);
++				itx = prev;
++				continue;
++			}
++			truncated = 0;
++			if (lr->lrc_txtype == TX_TRUNCATE && !itx->itx_sync) {
++				lr_truncate_t *lrt = (lr_truncate_t *)lr;
++				if (lrt->lr_offset == 0 && lrt->lr_length == 0)
++					truncated = lrt->lr_foid;
++			}
+ 			uint64_t s = zil_itx_full_size(itx);
+ 			zilog->zl_cur_size += s;
+ 			zilog->zl_cur_left += s;
+ 			s = zil_itx_record_size(itx);
+ 			zilog->zl_cur_max = MAX(zilog->zl_cur_max, s);
+-			itx = list_next(commit_list, itx);
++			itx = prev;
+ 		}
+ 	}
+ 	return (wtxg);
