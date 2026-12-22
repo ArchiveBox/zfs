@@ -1,0 +1,21 @@
+module/zfs/zfs_vnops.c
+  s_f6f4d79b269c50::t_4258e411013f14 839-845,848-860
+tests/zfs-tests/tests/functional/append/file_append.ksh
+  s_f6f4d79b269c50::t_475dfbba8cf1e4 62-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c4c40d5708a9345cbabda6a2b32f744beafda257",
+  "prompts": {},
+  "sessions": {
+    "s_f6f4d79b269c50": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a286bb-407f-7e80-860a-8f3852770e03",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
