@@ -1,0 +1,21 @@
+tests/zfs-tests/tests/functional/arc/dbufstats_001_pos.ksh
+  s_f6f4d79b269c50::t_2450eac11616de 29-33,45-54,57,60,62-63,72-76,79,81,105-114,119,122-166
+tests/zfs-tests/tests/functional/arc/dbufstats_002_pos.ksh
+  s_f6f4d79b269c50::t_5ff0f0c3053362 26-28,30-32,34-41,45-46,50-69,78-85,88-98,100,105-106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "62dcedcf9fd0b54a548a75a5aa41a301dfc350c5",
+  "prompts": {},
+  "sessions": {
+    "s_f6f4d79b269c50": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a286bb-407f-7e80-860a-8f3852770e03",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
