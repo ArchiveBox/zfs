@@ -14,7 +14,7 @@ A test commit is a non-merge commit in BASE..HEAD that:
 - adds or modifies at least one test script (tests/zfs-tests/tests/**.ksh,
   other than setup.ksh and cleanup.ksh), or a channel program (.zcp) whose
   .ksh test of the same name exists, and
-- is followed by at least one commit that changes files outside tests/.
+- has a descendant commit that changes files outside tests/.
 
 Prints a JSON object to stdout:
 
@@ -132,7 +132,12 @@ def main():
     for i, c in enumerate(info):
         if not c['tests']:
             continue
-        fix = next((d for d in info[i + 1:] if not d['only_tests']), None)
+        # rev-list can interleave commits from independent branches.
+        # A commit that never contained the test cannot be its fix.
+        descendants = set(git('rev-list', '--ancestry-path', '--no-merges',
+                              f"{c['sha']}..{head}").split())
+        fix = next((d for d in info[i + 1:] if not d['only_tests']
+                    and d['sha'] in descendants), None)
         if fix is not None:
             pairs.append((c, fix))
 
