@@ -1,0 +1,19 @@
+.github/workflows/scripts/failfirst-detect.py
+  s_f6f4d79b269c50::t_6a3cac9571e8b8 17,135-140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "674b90a17ebb87cf0f19e2f70225c4201b90cf80",
+  "prompts": {},
+  "sessions": {
+    "s_f6f4d79b269c50": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a286bb-407f-7e80-860a-8f3852770e03",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
