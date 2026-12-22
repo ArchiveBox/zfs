@@ -59,6 +59,19 @@ log_must test "$(stat_blksz $filename)" -eq "$blksz"
 log_must test "$(stat_size $filename)" -eq 66560
 log_must rm -f $filename
 
+# The test pool has a single disk.  After one full 4 KiB sector,
+# the next two small appends should need only one more allocation.
+typeset ashift=$(zdb -C $TESTPOOL | awk '/ashift:/ {print $2; exit}')
+if [[ "$ashift" == 12 ]]; then
+	log_must file_append -f $filename -e 4096 -b 512 -n 8
+	log_must file_append -f $filename -e 4608 -b 512 -n 1
+	log_must test "$(stat_blksz $filename)" -eq 8192
+	log_must file_append -f $filename -e 5120 -b 512 -n 1
+	log_must test "$(stat_blksz $filename)" -eq 8192
+	log_must test "$(stat_size $filename)" -eq 5120
+	log_must rm -f $filename
+fi
+
 expected=0
 
 # Repeat same test using O_DIRECT writes with O_APPEND
