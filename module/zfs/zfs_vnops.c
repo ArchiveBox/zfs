@@ -836,20 +836,28 @@ zfs_write(znode_t *zp, zfs_uio_t *uio, int ioflag, cred_t *cr)
 			}
 
 			/*
-			 * Each growth copies the whole first block.  Rounding
-			 * every small append to a sector makes the total copy
-			 * cost quadratic.  Grow in power-of-two steps of at
-			 * most 1/16 of the old block.  Only round up small
-			 * appends, so a single write, a sparse extension or
-			 * a large final write gets no extra padding.
+			 * Repeated appends copy the first block on each resize.
+			 * Once a file fills one allocation unit, smaller
+			 * steps can mean several copies for the same disk
+			 * allocation.  Wait until then to limit padding on
+			 * tiny files.  Keep the geometric step (at most 1/16
+			 * of the old block) for larger records, where fixed
+			 * increments alone would still copy quadratic bytes.
 			 */
 			uint64_t align = SPA_MINBLOCKSIZE;
-			if (woff != 0 && woff == zp->z_size &&
-			    zp->z_blksz >= 32 * SPA_MINBLOCKSIZE) {
-				uint64_t step =
-				    1ULL << (highbit64(zp->z_blksz) - 5);
-				if (n < step)
-					align = step;
+			if (woff != 0 && woff == zp->z_size) {
+				uint64_t min, max;
+				spa_get_min_alloc_range(
+				    dmu_objset_spa(zfsvfs->z_os), &min, &max);
+				if (min == max && ISP2(min) && n < min &&
+				    zp->z_blksz >= min)
+					align = min;
+				if (zp->z_blksz >= 32 * SPA_MINBLOCKSIZE) {
+					uint64_t step = 1ULL <<
+					    (highbit64(zp->z_blksz) - 5);
+					if (n < step)
+						align = MAX(align, step);
+				}
 			}
 			blksz = MIN(blksz, P2ROUNDUP(end_size, align));
 			blksz = MAX(blksz, zp->z_blksz);
