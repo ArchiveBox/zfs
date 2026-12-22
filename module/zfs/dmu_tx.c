@@ -385,7 +385,19 @@ dmu_tx_hold_write_by_dnode(dmu_tx_t *tx, dnode_t *dn, uint64_t off, int len)
 	ASSERT3U(len, <=, DMU_MAX_ACCESS);
 	ASSERT(len == 0 || UINT64_MAX - off >= len - 1);
 
-	txh = dmu_tx_hold_dnode_impl(tx, dn, THT_WRITE, off, len);
+	/*
+	 * A write hold also covers the bonus buffer.  Reuse the preceding
+	 * bonus hold on this same dnode, retaining both space reservations.
+	 */
+	txh = list_tail(&tx->tx_holds);
+	if (dn != NULL && txh != NULL && txh->txh_type == THT_BONUS &&
+	    txh->txh_dnode == dn) {
+		txh->txh_type = THT_WRITE;
+		txh->txh_arg1 = off;
+		txh->txh_arg2 = len;
+	} else {
+		txh = dmu_tx_hold_dnode_impl(tx, dn, THT_WRITE, off, len);
+	}
 	if (txh != NULL) {
 		dmu_tx_count_write(txh, off, len);
 		dmu_tx_count_dnode(txh);
