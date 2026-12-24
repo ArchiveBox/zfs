@@ -1336,7 +1336,7 @@ retry:
 #define	ARC_MINTIME	(hz>>4) /* 62 ms */
 
 /*
- * This is the size that the buf occupies in memory. If the buf is compressed,
+ * This is the size of the data in the buf.  If the buf is compressed,
  * it will correspond to the compressed size. You should use this method of
  * getting the buf size unless you explicitly need the logical size.
  */
@@ -1345,6 +1345,17 @@ arc_buf_size(arc_buf_t *buf)
 {
 	return (ARC_BUF_COMPRESSED(buf) ?
 	    HDR_GET_PSIZE(buf->b_hdr) : HDR_GET_LSIZE(buf->b_hdr));
+}
+
+/*
+ * An appending file can have a larger private allocation than the data
+ * visible to the DMU.  Charge and free the full allocation, but never
+ * use its spare bytes for checksums, copies, or I/O.
+ */
+static uint64_t
+arc_buf_alloc_size(arc_buf_t *buf)
+{
+	return (buf->b_alloc_size != 0 ? buf->b_alloc_size : arc_buf_size(buf));
 }
 
 uint64_t
@@ -2293,7 +2304,7 @@ arc_evictable_space_increment(arc_buf_hdr_t *hdr, arc_state_t *state)
 		if (ARC_BUF_SHARED(buf))
 			continue;
 		(void) zfs_refcount_add_many(&state->arcs_esize[type],
-		    arc_buf_size(buf), buf);
+		    arc_buf_alloc_size(buf), buf);
 	}
 }
 
@@ -2332,7 +2343,7 @@ arc_evictable_space_decrement(arc_buf_hdr_t *hdr, arc_state_t *state)
 		if (ARC_BUF_SHARED(buf))
 			continue;
 		(void) zfs_refcount_remove_many(&state->arcs_esize[type],
-		    arc_buf_size(buf), buf);
+		    arc_buf_alloc_size(buf), buf);
 	}
 }
 
@@ -2559,7 +2570,7 @@ arc_change_state(arc_state_t *new_state, arc_buf_hdr_t *hdr)
 
 				(void) zfs_refcount_add_many(
 				    &new_state->arcs_size[type],
-				    arc_buf_size(buf), buf);
+				    arc_buf_alloc_size(buf), buf);
 			}
 
 			if (hdr->b_l1hdr.b_pabd != NULL) {
@@ -2615,7 +2626,7 @@ arc_change_state(arc_state_t *new_state, arc_buf_hdr_t *hdr)
 
 				(void) zfs_refcount_remove_many(
 				    &old_state->arcs_size[type],
-				    arc_buf_size(buf), buf);
+				    arc_buf_alloc_size(buf), buf);
 			}
 			ASSERT(hdr->b_l1hdr.b_pabd != NULL ||
 			    HDR_HAS_RABD(hdr));
@@ -2746,6 +2757,7 @@ arc_can_share(arc_buf_hdr_t *hdr, arc_buf_t *buf)
 	 * 3. the hdr doesn't need to be byteswapped
 	 * 4. the hdr isn't already being shared
 	 * 5. the buf is either compressed or it is the last buf in the hdr list
+	 * 6. the ABD can free the allocation using just the data size
 	 *
 	 * Criterion #5 maintains the invariant that shared uncompressed
 	 * bufs must be the final buf in the hdr's b_buf list. Reading this, you
@@ -2765,7 +2777,7 @@ arc_can_share(arc_buf_hdr_t *hdr, arc_buf_t *buf)
 	boolean_t hdr_compressed =
 	    arc_hdr_get_compress(hdr) != ZIO_COMPRESS_OFF;
 	boolean_t buf_compressed = ARC_BUF_COMPRESSED(buf) != 0;
-	return (!ARC_BUF_ENCRYPTED(buf) &&
+	return (!ARC_BUF_ENCRYPTED(buf) && buf->b_alloc_size == 0 &&
 	    buf_compressed == hdr_compressed &&
 	    hdr->b_l1hdr.b_byteswap == DMU_BSWAP_NUMFUNCS &&
 	    !HDR_SHARED_DATA(hdr) &&
@@ -2798,6 +2810,7 @@ arc_buf_alloc_impl(arc_buf_hdr_t *hdr, spa_t *spa, const zbookmark_phys_t *zb,
 	buf->b_data = NULL;
 	buf->b_next = hdr->b_l1hdr.b_buf;
 	buf->b_flags = 0;
+	buf->b_alloc_size = 0;
 
 	add_reference(hdr, tag);
 
@@ -3144,7 +3157,7 @@ arc_buf_destroy_impl(arc_buf_t *buf)
 			arc_hdr_clear_flags(hdr, ARC_FLAG_SHARED_DATA);
 		} else {
 			ASSERT(!arc_buf_is_shared(buf));
-			uint64_t size = arc_buf_size(buf);
+			uint64_t size = arc_buf_alloc_size(buf);
 			arc_free_data_buf(hdr, buf->b_data, size, buf);
 			ARCSTAT_INCR(arcstat_overhead_size, -size);
 		}
@@ -3510,6 +3523,57 @@ arc_alloc_buf(spa_t *spa, const void *tag, arc_buf_contents_t type,
 	arc_buf_thaw(buf);
 
 	return (buf);
+}
+
+/*
+ * Only the first block of a growing file can use this storage.  Round
+ * the allocation independently of the length recorded in the header.
+ * Once the block fills its allocation it can be shared normally.
+ */
+arc_buf_t *
+arc_alloc_growing_buf(spa_t *spa, const void *tag, size_t size)
+{
+	/* Respect the ARC's existing low-memory signal. */
+	if (arc_no_grow || ISP2(size))
+		return (arc_alloc_buf(spa, tag, ARC_BUFC_DATA, size));
+
+	/* Limit unused capacity to half the preceding power of two. */
+	size_t step = 1ULL << (highbit64(size - 1) - 2);
+	size_t capacity = P2ROUNDUP(size, step);
+	arc_buf_t *buf = arc_alloc_buf(spa, tag, ARC_BUFC_DATA, capacity);
+	if (size < capacity) {
+		buf->b_alloc_size = capacity;
+		HDR_SET_LSIZE(buf->b_hdr, size);
+		HDR_SET_PSIZE(buf->b_hdr, size);
+	}
+	return (buf);
+}
+
+/*
+ * The caller has dirtied the dbuf under the dnode structure writer
+ * lock.  A previous transaction or a second view of the buffer must
+ * keep its original bounds.
+ */
+boolean_t
+arc_buf_grow(arc_buf_t *buf, size_t size)
+{
+	arc_buf_hdr_t *hdr = buf->b_hdr;
+	if (buf->b_alloc_size < size || !arc_released(buf) ||
+	    hdr->b_l1hdr.b_buf != buf || buf->b_next != NULL ||
+	    hdr->b_l1hdr.b_pabd != NULL || HDR_HAS_RABD(hdr) ||
+	    HDR_IO_IN_PROGRESS(hdr) || HDR_PROTECTED(hdr) ||
+	    HDR_SHARED_DATA(hdr) || buf->b_flags != 0 ||
+	    zfs_refcount_count(&hdr->b_l1hdr.b_refcnt) != 1)
+		return (B_FALSE);
+
+	size_t old = arc_buf_size(buf);
+	ASSERT3U(old, <, size);
+	memset((uint8_t *)buf->b_data + old, 0, size - old);
+	HDR_SET_LSIZE(hdr, size);
+	HDR_SET_PSIZE(hdr, size);
+	if (size == buf->b_alloc_size)
+		buf->b_alloc_size = 0;
+	return (B_TRUE);
 }
 
 /*
@@ -6774,7 +6838,7 @@ arc_release(arc_buf_t *buf, const void *tag)
 		ASSERT(hdr->b_l1hdr.b_pabd != NULL || HDR_HAS_RABD(hdr));
 
 		(void) zfs_refcount_remove_many(&state->arcs_size[type],
-		    arc_buf_size(buf), buf);
+		    arc_buf_alloc_size(buf), buf);
 
 		arc_cksum_verify(buf);
 		arc_buf_unwatch(buf);
@@ -6802,7 +6866,7 @@ arc_release(arc_buf_t *buf, const void *tag)
 		buf->b_hdr = nhdr;
 
 		(void) zfs_refcount_add_many(&arc_anon->arcs_size[type],
-		    arc_buf_size(buf), buf);
+		    arc_buf_alloc_size(buf), buf);
 	} else {
 		ASSERT(zfs_refcount_count(&hdr->b_l1hdr.b_refcnt) == 1);
 		/* protected by hash lock, or hdr is on arc_anon */

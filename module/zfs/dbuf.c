@@ -2178,19 +2178,29 @@ dbuf_new_size(dmu_buf_impl_t *db, int size, dmu_tx_t *tx)
 
 	VERIFY3P(db->db_buf, !=, NULL);
 
-	/* create the data buffer for the new block */
-	buf = arc_alloc_buf(dn->dn_objset->os_spa, db, type, size);
-
-	/* copy old block data to the new block */
 	old_buf = db->db_buf;
-	memcpy(buf->b_data, old_buf->b_data, MIN(osize, size));
-	/* zero the remainder */
-	if (size > osize)
-		memset((uint8_t *)buf->b_data + osize, 0, size - osize);
+	boolean_t growing = size > osize && db->db_blkid == 0 &&
+	    db->db_level == 0 && type == ARC_BUFC_DATA;
 
-	mutex_enter(&db->db_mtx);
-	dbuf_set_data(db, buf);
-	arc_buf_destroy(old_buf, db);
+	if (growing && arc_buf_grow(old_buf, size)) {
+		buf = old_buf;
+		mutex_enter(&db->db_mtx);
+	} else {
+		/* Large extensions do not predict another short append. */
+		if (growing && size - osize <= osize)
+			buf = arc_alloc_growing_buf(dn->dn_objset->os_spa,
+			    db, size);
+		else
+			buf = arc_alloc_buf(dn->dn_objset->os_spa, db,
+			    type, size);
+		memcpy(buf->b_data, old_buf->b_data, MIN(osize, size));
+		if (size > osize)
+			memset((uint8_t *)buf->b_data + osize, 0, size - osize);
+
+		mutex_enter(&db->db_mtx);
+		dbuf_set_data(db, buf);
+		arc_buf_destroy(old_buf, db);
+	}
 	db->db.db_size = size;
 
 	dr = list_head(&db->db_dirty_records);

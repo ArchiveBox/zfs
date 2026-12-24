@@ -67,7 +67,16 @@ typeset blksz=$(stat_blksz $filename)
 log_must file_append -f $filename -e 66560 -b 512 -n 1
 log_must test "$(stat_blksz $filename)" -eq "$blksz"
 log_must test "$(stat_size $filename)" -eq 66560
-log_must rm -f $filename
+
+# Grow within the allocation before and after writeback.  The same
+# pattern written all at once must have identical data and EOF.
+log_must file_append -f $filename -e 70656 -b 512 -n 8
+log_must zpool sync $TESTPOOL
+log_must file_append -f $filename -e 74752 -b 512 -n 8
+log_must file_append -f $filename.ref -e 74752 -b 74752 -n 1
+log_must zpool sync $TESTPOOL
+log_must cmp $filename $filename.ref
+log_must rm -f $filename $filename.ref
 
 # The test pool has a single disk.  After one full 4 KiB sector,
 # the next two small appends should need only one more allocation.

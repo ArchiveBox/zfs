@@ -204,6 +204,7 @@ struct arc_buf {
 	arc_buf_t		*b_next;
 	void			*b_data;
 	arc_buf_flags_t		b_flags;
+	uint32_t		b_alloc_size;	/* nonzero for spare capacity */
 };
 
 typedef enum arc_buf_contents {
@@ -303,6 +304,8 @@ void arc_buf_destroy(arc_buf_t *buf, const void *tag);
 void arc_buf_info(arc_buf_t *buf, arc_buf_info_t *abi, int state_index);
 uint64_t arc_buf_size(arc_buf_t *buf);
 uint64_t arc_buf_lsize(arc_buf_t *buf);
+boolean_t arc_buf_grow(arc_buf_t *, size_t);
+arc_buf_t *arc_alloc_growing_buf(spa_t *, const void *, size_t);
 void arc_buf_access(arc_buf_t *buf);
 void arc_release(arc_buf_t *buf, const void *tag);
 int arc_released(arc_buf_t *buf);
