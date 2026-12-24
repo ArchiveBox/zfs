@@ -198,13 +198,15 @@ dmu_tx_add_new_object(dmu_tx_t *tx, dnode_t *dn)
  * fault tolerance noted above).
  */
 static int
-dmu_tx_check_ioerr(zio_t *zio, dnode_t *dn, int level, uint64_t blkid)
+dmu_tx_check_ioerr_impl(zio_t *zio, dnode_t *dn, int level, uint64_t blkid,
+    dmu_tx_t *tx)
 {
+	const void *tag = tx != NULL ? (const void *)tx : FTAG;
 	int err;
 	dmu_buf_impl_t *db;
 
 	rw_enter(&dn->dn_struct_rwlock, RW_READER);
-	err = dbuf_hold_impl(dn, level, blkid, TRUE, FALSE, FTAG, &db);
+	err = dbuf_hold_impl(dn, level, blkid, TRUE, FALSE, tag, &db);
 	rw_exit(&dn->dn_struct_rwlock);
 	if (err == ENOENT)
 		return (0);
@@ -217,12 +219,22 @@ dmu_tx_check_ioerr(zio_t *zio, dnode_t *dn, int level, uint64_t blkid)
 	 */
 	err = dbuf_read(db, zio, DB_RF_CANFAIL | DMU_READ_NO_PREFETCH |
 	    (level == 0 ? (DMU_KEEP_CACHING | DMU_IS_PREFETCH) : 0));
-	dbuf_rele(db, FTAG);
+	if (err == 0 && tx != NULL)
+		tx->tx_write_db = db;
+	else
+		dbuf_rele(db, tag);
 	return (err);
 }
 
+static int
+dmu_tx_check_ioerr(zio_t *zio, dnode_t *dn, int level, uint64_t blkid)
+{
+	return (dmu_tx_check_ioerr_impl(zio, dn, level, blkid, NULL));
+}
+
 static void
-dmu_tx_count_write(dmu_tx_hold_t *txh, uint64_t off, uint64_t len)
+dmu_tx_count_write(dmu_tx_hold_t *txh, uint64_t off, uint64_t len,
+    boolean_t keep)
 {
 	dnode_t *dn = txh->txh_dnode;
 	int err = 0;
@@ -244,7 +256,16 @@ dmu_tx_count_write(dmu_tx_hold_t *txh, uint64_t off, uint64_t len)
 	if (dnode_maxblkid(dn) == 0) {
 		if (off < dn->dn_datablksz &&
 		    (off > 0 || len < dn->dn_datablksz)) {
-			err = dmu_tx_check_ioerr(NULL, dn, 0, 0);
+			/*
+			 * A partial write in a single-block file will need
+			 * exactly this dbuf again.  Retain the synchronous
+			 * read's hold until the write or transaction teardown.
+			 */
+			dmu_tx_t *tx = txh->txh_tx;
+			keep = keep && tx->tx_write_db == NULL &&
+			    len <= dn->dn_datablksz - off;
+			err = dmu_tx_check_ioerr_impl(NULL, dn, 0, 0,
+			    keep ? tx : NULL);
 			if (err != 0) {
 				txh->txh_tx->tx_err = err;
 			}
@@ -361,7 +382,7 @@ dmu_tx_hold_write(dmu_tx_t *tx, uint64_t object, uint64_t off, int len)
 	txh = dmu_tx_hold_object_impl(tx, tx->tx_objset,
 	    object, THT_WRITE, off, len);
 	if (txh != NULL) {
-		dmu_tx_count_write(txh, off, len);
+		dmu_tx_count_write(txh, off, len, B_FALSE);
 		dmu_tx_count_dnode(txh);
 	}
 }
@@ -380,8 +401,9 @@ dmu_tx_hold_write_by_dnode(dmu_tx_t *tx, dnode_t *dn, uint64_t off, int len)
 	 * bonus hold on this same dnode, retaining both space reservations.
 	 */
 	txh = list_tail(&tx->tx_holds);
-	if (dn != NULL && txh != NULL && txh->txh_type == THT_BONUS &&
-	    txh->txh_dnode == dn) {
+	boolean_t reuse = dn != NULL && txh != NULL &&
+	    txh->txh_type == THT_BONUS && txh->txh_dnode == dn;
+	if (reuse) {
 		txh->txh_type = THT_WRITE;
 		txh->txh_arg1 = off;
 		txh->txh_arg2 = len;
@@ -389,7 +411,8 @@ dmu_tx_hold_write_by_dnode(dmu_tx_t *tx, dnode_t *dn, uint64_t off, int len)
 		txh = dmu_tx_hold_dnode_impl(tx, dn, THT_WRITE, off, len);
 	}
 	if (txh != NULL) {
-		dmu_tx_count_write(txh, off, len);
+		/* Only the combined ZPL write can consume the held dbuf. */
+		dmu_tx_count_write(txh, off, len, reuse);
 		dmu_tx_count_dnode(txh);
 	}
 }
@@ -469,14 +492,14 @@ dmu_tx_count_free(dmu_tx_hold_t *txh, uint64_t off, uint64_t len)
 	 */
 	if (dn->dn_datablkshift == 0) {
 		if (off != 0 || len < dn->dn_datablksz)
-			dmu_tx_count_write(txh, 0, dn->dn_datablksz);
+			dmu_tx_count_write(txh, 0, dn->dn_datablksz, B_FALSE);
 	} else {
 		/* first block will be modified if it is not aligned */
 		if (!IS_P2ALIGNED(off, 1 << dn->dn_datablkshift))
-			dmu_tx_count_write(txh, off, 1);
+			dmu_tx_count_write(txh, off, 1, B_FALSE);
 		/* last block will be modified if it is not aligned */
 		if (!IS_P2ALIGNED(off + len, 1 << dn->dn_datablkshift))
-			dmu_tx_count_write(txh, off + len, 1);
+			dmu_tx_count_write(txh, off + len, 1, B_FALSE);
 	}
 
 	/*
@@ -1452,6 +1475,9 @@ static void
 dmu_tx_destroy(dmu_tx_t *tx)
 {
 	dmu_tx_hold_t *txh;
+
+	if (tx->tx_write_db != NULL)
+		dbuf_rele(tx->tx_write_db, tx);
 
 	while ((txh = list_head(&tx->tx_holds)) != NULL) {
 		dnode_t *dn = txh->txh_dnode;
