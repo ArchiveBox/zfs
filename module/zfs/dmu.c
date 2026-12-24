@@ -1528,7 +1528,7 @@ int
 dmu_write_uio_dnode(dnode_t *dn, zfs_uio_t *uio, uint64_t size, dmu_tx_t *tx,
     dmu_flags_t flags)
 {
-	dmu_buf_t **dbp;
+	dmu_buf_t **dbp, *held;
 	int numbufs;
 	int err = 0;
 	uint64_t write_size;
@@ -1566,10 +1566,27 @@ top:
 	}
 	flags &= ~DMU_DIRECTIO;
 
-	err = dmu_buf_hold_array_by_dnode(dn, zfs_uio_offset(uio), write_size,
-	    FALSE, FTAG, &numbufs, &dbp, flags);
-	if (err)
-		return (err);
+	/*
+	 * The error check has already read and held block zero.  Reuse
+	 * it only if it covers the entire request and there is no
+	 * subsequent block for the predictive prefetcher to consider.
+	 */
+	dmu_buf_impl_t *dbi = tx->tx_write_db;
+	uint64_t offset = zfs_uio_offset(uio);
+	if (dbi != NULL && dbi->db_objset == dn->dn_objset &&
+	    dbi->db.db_object == dn->dn_object && dn->dn_maxblkid == 0 &&
+	    offset < dbi->db.db_size &&
+	    write_size <= dbi->db.db_size - offset) {
+		held = &dbi->db;
+		dbp = &held;
+		numbufs = 1;
+		zfs_racct_write(dn->dn_objset->os_spa, write_size, 1, flags);
+	} else {
+		err = dmu_buf_hold_array_by_dnode(dn, offset, write_size,
+		    FALSE, FTAG, &numbufs, &dbp, flags);
+		if (err)
+			return (err);
+	}
 
 	for (int i = 0; i < numbufs; i++) {
 		uint64_t tocpy;
@@ -1614,7 +1631,12 @@ top:
 
 	IMPLY(err == 0, write_size == 0);
 
-	dmu_buf_rele_array(dbp, numbufs, FTAG);
+	if (dbp == &held) {
+		tx->tx_write_db = NULL;
+		dbuf_rele(dbi, tx);
+	} else {
+		dmu_buf_rele_array(dbp, numbufs, FTAG);
+	}
 
 	if ((oflags & DMU_DIRECTIO) && (uio->uio_extflg & UIO_DIRECT) &&
 	    err == 0 && size > 0) {

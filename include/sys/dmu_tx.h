@@ -89,6 +89,8 @@ struct dmu_tx {
 	boolean_t tx_break_on_suspend;
 
 	int tx_err;
+
+	struct dmu_buf_impl *tx_write_db; /* held for one partial write */
 };
 
 enum dmu_tx_hold_type {
