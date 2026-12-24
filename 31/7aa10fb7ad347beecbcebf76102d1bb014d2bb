@@ -1,0 +1,25 @@
+include/sys/arc.h
+  s_f6f4d79b269c50::t_e51939025323c0 207,307-308
+module/zfs/arc.c
+  s_f6f4d79b269c50::t_020bd77011df0a 1339,1350-1360,2307,2346,2573,2629,2760,2780,2813,3160,3528-3578,6841,6869
+module/zfs/dbuf.c
+  s_f6f4d79b269c50::t_5645e831bbc661 2182-2183,2185-2203
+tests/zfs-tests/tests/functional/append/file_append.ksh
+  s_f6f4d79b269c50::t_ecba2d0d016c01 70-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "317aa10fb7ad347beecbcebf76102d1bb014d2bb",
+  "prompts": {},
+  "sessions": {
+    "s_f6f4d79b269c50": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a286bb-407f-7e80-860a-8f3852770e03",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
