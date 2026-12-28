@@ -1,0 +1,19 @@
+module/zfs/zil.c
+  s_f6f4d79b269c50::t_37b30790ef8b5d 2284-2325,2401-2405
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "07c5b3350b2c335c9ad03c680701761f57b5f323",
+  "prompts": {},
+  "sessions": {
+    "s_f6f4d79b269c50": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a286bb-407f-7e80-860a-8f3852770e03",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
