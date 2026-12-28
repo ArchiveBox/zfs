@@ -1,0 +1,25 @@
+module/zfs/zil.c
+  s_f6f4d79b269c50::t_18adabc3603f68 2356-2397,2473-2477
+tests/runfiles/common.run
+  s_f6f4d79b269c50::t_96a3a741d31fc0 1168-1169
+tests/zfs-tests/tests/Makefile.am
+  s_f6f4d79b269c50::t_be060a3e312094 2558
+tests/zfs-tests/tests/functional/slog/slog_replay_fs_merge.ksh
+  s_f6f4d79b269c50::t_1dc6c6e9baeeec 1-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7747d7ac6c12ac5b39f23876cae2a344419f5b32",
+  "prompts": {},
+  "sessions": {
+    "s_f6f4d79b269c50": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a286bb-407f-7e80-860a-8f3852770e03",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
