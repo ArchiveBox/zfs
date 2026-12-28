@@ -1,0 +1,53 @@
+BEGIN txn-base
+JOURNAL txn-base 1024 1048576 571.338 321.902 422.434 612.838 88199168 100192256 {'zil_itx_count': 49153, 'zil_itx_needcopy_count': 49152, 'zil_itx_needcopy_bytes': 50331648, 'zil_itx_metaslab_normal_count': 480, 'zil_itx_metaslab_normal_bytes': 59857264, 'zil_itx_metaslab_normal_write': 60358656, 'zil_itx_metaslab_normal_alloc': 60358656}
+JOURNAL txn-base 8192 1048576 343.454 296.088 99.725 413.05 80515072 91996160 {'zil_itx_count': 6145, 'zil_itx_needcopy_count': 6144, 'zil_itx_needcopy_bytes': 50331648, 'zil_itx_metaslab_normal_count': 432, 'zil_itx_metaslab_normal_bytes': 51590896, 'zil_itx_metaslab_normal_write': 52101120, 'zil_itx_metaslab_normal_alloc': 52297728}
+JOURNAL txn-base 8192 1048576 269.298 225.302 83.097 297.18 83144704 91996160 {'zil_itx_count': 6145, 'zil_itx_needcopy_count': 6144, 'zil_itx_needcopy_bytes': 50331648, 'zil_itx_metaslab_normal_count': 432, 'zil_itx_metaslab_normal_bytes': 51590896, 'zil_itx_metaslab_normal_write': 52101120, 'zil_itx_metaslab_normal_alloc': 52297728}
+JOURNAL txn-base 1024 1048576 726.481 473.169 482.026 938.011 88637440 100249600 {'zil_itx_count': 49153, 'zil_itx_needcopy_count': 49152, 'zil_itx_needcopy_bytes': 50331648, 'zil_itx_metaslab_normal_count': 480, 'zil_itx_metaslab_normal_bytes': 59857264, 'zil_itx_metaslab_normal_write': 60358656, 'zil_itx_metaslab_normal_alloc': 60358656}
+JOURNAL txn-base 1024 1048576 592.71 360.691 412.8 632.234 88215552 100233216 {'zil_itx_count': 49153, 'zil_itx_needcopy_count': 49152, 'zil_itx_needcopy_bytes': 50331648, 'zil_itx_metaslab_normal_count': 480, 'zil_itx_metaslab_normal_bytes': 59857264, 'zil_itx_metaslab_normal_write': 60358656, 'zil_itx_metaslab_normal_alloc': 60358656}
+JOURNAL txn-base 8192 1048576 346.018 293.202 103.566 383.339 81956864 91959296 {'zil_itx_count': 6145, 'zil_itx_needcopy_count': 6144, 'zil_itx_needcopy_bytes': 50331648, 'zil_itx_metaslab_normal_count': 432, 'zil_itx_metaslab_normal_bytes': 51590896, 'zil_itx_metaslab_normal_write': 52101120, 'zil_itx_metaslab_normal_alloc': 52297728}
+VERIFIED txn-base
+PATTERN txn-base 74752
+APPEND txn-base direct buffered 69632 8192 8192
+READBACK txn-base stock
+BEGIN txn-zil
+JOURNAL txn-zil 1024 1048576 573.24 289.926 324.26 623.458 78757888 90750976 {'zil_itx_count': 484, 'zil_itx_needcopy_count': 483, 'zil_itx_needcopy_bytes': 50331648, 'zil_itx_metaslab_normal_count': 481, 'zil_itx_metaslab_normal_bytes': 50513000, 'zil_itx_metaslab_normal_write': 50921472, 'zil_itx_metaslab_normal_alloc': 50921472}
+JOURNAL txn-zil 8192 1048576 273.34 225.215 66.734 379.598 59412480 91648000 {'zil_itx_count': 434, 'zil_itx_needcopy_count': 433, 'zil_itx_needcopy_bytes': 50331648, 'zil_itx_metaslab_normal_count': 432, 'zil_itx_metaslab_normal_bytes': 50494384, 'zil_itx_metaslab_normal_write': 52101120, 'zil_itx_metaslab_normal_alloc': 52297728}
+JOURNAL txn-zil 8192 1048576 346.625 284.084 86.105 413.107 80060416 91947008 {'zil_itx_count': 434, 'zil_itx_needcopy_count': 433, 'zil_itx_needcopy_bytes': 50331648, 'zil_itx_metaslab_normal_count': 432, 'zil_itx_metaslab_normal_bytes': 50494384, 'zil_itx_metaslab_normal_write': 52101120, 'zil_itx_metaslab_normal_alloc': 52293632}
+JOURNAL txn-zil 1024 1048576 644.033 317.325 371.306 700.158 78790656 90796032 {'zil_itx_count': 483, 'zil_itx_needcopy_count': 482, 'zil_itx_needcopy_bytes': 50331648, 'zil_itx_metaslab_normal_count': 480, 'zil_itx_metaslab_normal_bytes': 50512624, 'zil_itx_metaslab_normal_write': 50921472, 'zil_itx_metaslab_normal_alloc': 50921472}
+JOURNAL txn-zil 1024 1048576 969.715 540.693 480.614 1069.875 78872576 90890240 {'zil_itx_count': 483, 'zil_itx_needcopy_count': 482, 'zil_itx_needcopy_bytes': 50331648, 'zil_itx_metaslab_normal_count': 480, 'zil_itx_metaslab_normal_bytes': 50512624, 'zil_itx_metaslab_normal_write': 50921472, 'zil_itx_metaslab_normal_alloc': 50921472}
+JOURNAL txn-zil 8192 1048576 443.769 377.086 98.98 516.433 80515072 92008448 {'zil_itx_count': 434, 'zil_itx_needcopy_count': 433, 'zil_itx_needcopy_bytes': 50331648, 'zil_itx_metaslab_normal_count': 432, 'zil_itx_metaslab_normal_bytes': 50494384, 'zil_itx_metaslab_normal_write': 52101120, 'zil_itx_metaslab_normal_alloc': 52297728}
+VERIFIED txn-zil
+PATTERN txn-zil 74752
+APPEND txn-zil direct buffered 69632 8192 8192
+READBACK txn-zil stock
+BEGIN ext4
+JOURNAL ext4 1024 1048576 619.087 509.967 141.289 619.86 51326976 51351552 {}
+JOURNAL ext4 8192 1048576 540.009 501.836 68.331 540.712 51322880 51343360 {}
+JOURNAL ext4 8192 1048576 505.861 461.491 60.629 511.894 51322880 51343360 {}
+JOURNAL ext4 1024 1048576 566.817 463.748 133.473 568.62 51322880 51343360 {}
+JOURNAL ext4 1024 1048576 624.895 521.108 132.775 625.623 51322880 51343360 {}
+JOURNAL ext4 8192 1048576 446.025 410.527 53.745 446.539 51322880 51343360 {}
+VERIFIED ext4
+BEGIN txn-zil
+JOURNAL txn-zil 1024 1048576 548.738 283.396 296.804 594.694 78741504 90734592 {'zil_itx_count': 484, 'zil_itx_needcopy_count': 483, 'zil_itx_needcopy_bytes': 50331648, 'zil_itx_metaslab_normal_count': 481, 'zil_itx_metaslab_normal_bytes': 50513000, 'zil_itx_metaslab_normal_write': 50921472, 'zil_itx_metaslab_normal_alloc': 50921472}
+JOURNAL txn-zil 8192 1048576 287.139 243.727 64.021 320.722 83193856 92000256 {'zil_itx_count': 434, 'zil_itx_needcopy_count': 433, 'zil_itx_needcopy_bytes': 50331648, 'zil_itx_metaslab_normal_count': 432, 'zil_itx_metaslab_normal_bytes': 50494384, 'zil_itx_metaslab_normal_write': 52101120, 'zil_itx_metaslab_normal_alloc': 52297728}
+JOURNAL txn-zil 8192 1048576 200.151 153.051 70.713 291.337 59764736 91684864 {'zil_itx_count': 435, 'zil_itx_needcopy_count': 434, 'zil_itx_needcopy_bytes': 50331648, 'zil_itx_metaslab_normal_count': 433, 'zil_itx_metaslab_normal_bytes': 50494760, 'zil_itx_metaslab_normal_write': 52105216, 'zil_itx_metaslab_normal_alloc': 52297728}
+JOURNAL txn-zil 1024 1048576 464.082 189.583 311.103 518.118 78798848 90804224 {'zil_itx_count': 483, 'zil_itx_needcopy_count': 482, 'zil_itx_needcopy_bytes': 50331648, 'zil_itx_metaslab_normal_count': 480, 'zil_itx_metaslab_normal_bytes': 50512624, 'zil_itx_metaslab_normal_write': 50921472, 'zil_itx_metaslab_normal_alloc': 50921472}
+JOURNAL txn-zil 1024 1048576 1089.0 729.938 418.883 1193.946 78823424 90841088 {'zil_itx_count': 483, 'zil_itx_needcopy_count': 482, 'zil_itx_needcopy_bytes': 50331648, 'zil_itx_metaslab_normal_count': 480, 'zil_itx_metaslab_normal_bytes': 50512624, 'zil_itx_metaslab_normal_write': 50921472, 'zil_itx_metaslab_normal_alloc': 50921472}
+JOURNAL txn-zil 8192 1048576 368.982 320.234 85.6 416.505 79986688 92004352 {'zil_itx_count': 435, 'zil_itx_needcopy_count': 434, 'zil_itx_needcopy_bytes': 50331648, 'zil_itx_metaslab_normal_count': 432, 'zil_itx_metaslab_normal_bytes': 50494576, 'zil_itx_metaslab_normal_write': 52101120, 'zil_itx_metaslab_normal_alloc': 52297728}
+VERIFIED txn-zil
+PATTERN txn-zil 74752
+APPEND txn-zil direct buffered 69632 8192 8192
+READBACK txn-zil stock
+BEGIN txn-base
+JOURNAL txn-base 1024 1048576 760.562 484.241 524.074 810.853 88760320 100253696 {'zil_itx_count': 49153, 'zil_itx_needcopy_count': 49152, 'zil_itx_needcopy_bytes': 50331648, 'zil_itx_metaslab_normal_count': 480, 'zil_itx_metaslab_normal_bytes': 59857264, 'zil_itx_metaslab_normal_write': 60358656, 'zil_itx_metaslab_normal_alloc': 60358656}
+JOURNAL txn-base 8192 1048576 266.144 214.87 98.059 319.166 84054016 91996160 {'zil_itx_count': 6145, 'zil_itx_needcopy_count': 6144, 'zil_itx_needcopy_bytes': 50331648, 'zil_itx_metaslab_normal_count': 432, 'zil_itx_metaslab_normal_bytes': 51590896, 'zil_itx_metaslab_normal_write': 52101120, 'zil_itx_metaslab_normal_alloc': 52297728}
+JOURNAL txn-base 8192 1048576 266.871 221.528 87.207 314.403 80072704 92090368 {'zil_itx_count': 6145, 'zil_itx_needcopy_count': 6144, 'zil_itx_needcopy_bytes': 50331648, 'zil_itx_metaslab_normal_count': 433, 'zil_itx_metaslab_normal_bytes': 51591080, 'zil_itx_metaslab_normal_write': 52105216, 'zil_itx_metaslab_normal_alloc': 52297728}
+JOURNAL txn-base 1024 1048576 494.939 263.093 396.675 533.858 88743936 100249600 {'zil_itx_count': 49153, 'zil_itx_needcopy_count': 49152, 'zil_itx_needcopy_bytes': 50331648, 'zil_itx_metaslab_normal_count': 480, 'zil_itx_metaslab_normal_bytes': 59857264, 'zil_itx_metaslab_normal_write': 60358656, 'zil_itx_metaslab_normal_alloc': 60358656}
+JOURNAL txn-base 1024 1048576 930.002 591.56 704.58 971.051 88293376 100311040 {'zil_itx_count': 49153, 'zil_itx_needcopy_count': 49152, 'zil_itx_needcopy_bytes': 50331648, 'zil_itx_metaslab_normal_count': 481, 'zil_itx_metaslab_normal_bytes': 59857448, 'zil_itx_metaslab_normal_write': 60354560, 'zil_itx_metaslab_normal_alloc': 60354560}
+JOURNAL txn-base 8192 1048576 267.899 217.25 100.062 299.098 81096704 92008448 {'zil_itx_count': 6145, 'zil_itx_needcopy_count': 6144, 'zil_itx_needcopy_bytes': 50331648, 'zil_itx_metaslab_normal_count': 432, 'zil_itx_metaslab_normal_bytes': 51590896, 'zil_itx_metaslab_normal_write': 52101120, 'zil_itx_metaslab_normal_alloc': 52297728}
+VERIFIED txn-base
+PATTERN txn-base 74752
+APPEND txn-base direct buffered 69632 8192 8192
+READBACK txn-base stock
+FINISHED
