@@ -1,0 +1,61 @@
+zil/adjacent/batch.py
+  s_f6f4d79b269c50::t_ac6d42f1dfb79f 1-66
+zil/adjacent/batch1.log
+  s_f6f4d79b269c50::t_7448d67e616709 1-83
+zil/adjacent/batch2.log
+  s_f6f4d79b269c50::t_077675842294d0 1-83
+zil/adjacent/batch3-overlap.log
+  s_f6f4d79b269c50::t_2b92a1a8df0a0e 1-83
+zil/adjacent/batch3.log
+  s_f6f4d79b269c50::t_c0055271c895dc 1-83
+zil/adjacent/hot.py
+  s_f6f4d79b269c50::t_10025d96558dc3 1-100
+zil/adjacent/hot1.log
+  s_f6f4d79b269c50::t_15c724d6390e3a 1-220
+zil/adjacent/hot2.log
+  s_f6f4d79b269c50::t_2ff87f8e892367 1-220
+zil/adjacent/hot3.log
+  s_f6f4d79b269c50::t_8afedc89f8a966 1-220
+zil/adjacent/journal.py
+  s_f6f4d79b269c50::t_8ac1bb85218b58 1-66
+zil/adjacent/journal1.log
+  s_f6f4d79b269c50::t_f05481f9b22ff0 1-53
+zil/adjacent/journal2.log
+  s_f6f4d79b269c50::t_39930a0fa58ac7 1-53
+zil/adjacent/journal3.log
+  s_f6f4d79b269c50::t_852c7249a5a18d 1-53
+zil/adjacent/replay-base.log
+  s_f6f4d79b269c50::t_598f0eb1cffa4c 1-21
+zil/adjacent/replay-debug.log
+  s_f6f4d79b269c50::t_4c178932d86613 1-21
+zil/adjacent/replay-zil.log
+  s_f6f4d79b269c50::t_101a4d30c88ded 1-21
+zil/adjacent/replay.py
+  s_f6f4d79b269c50::t_e0a471a3273310 1-44
+zil/adjacent/report.py
+  s_f6f4d79b269c50::t_edf6faae741294 1-39
+zil/adjacent/wal.py
+  s_f6f4d79b269c50::t_6ecabf52f5987b 1-93
+zil/adjacent/wal1.log
+  s_f6f4d79b269c50::t_2647333520aed7 1-120
+zil/adjacent/wal2.log
+  s_f6f4d79b269c50::t_c6765c823fc7ce 1-120
+zil/adjacent/wal3.log
+  s_f6f4d79b269c50::t_823643111854eb 1-120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7ddfecb071a811a46833962db25c8dd1de1e4d15",
+  "prompts": {},
+  "sessions": {
+    "s_f6f4d79b269c50": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a286bb-407f-7e80-860a-8f3852770e03",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
