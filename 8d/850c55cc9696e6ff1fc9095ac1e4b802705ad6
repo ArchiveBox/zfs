@@ -1,0 +1,57 @@
+module/zfs/dmu_tx.c
+  s_f6f4d79b269c50::t_1e9dafe9b16d4d 253-275,278,286,294-297,335,338-339
+tests/zfs-tests/tests/functional/append/file_append.ksh
+  s_f6f4d79b269c50::t_3cfb4d33fafdce 53-61
+  s_f6f4d79b269c50::t_475dfbba8cf1e4 62-74
+module/zfs/zfs_vnops.c
+  s_f6f4d79b269c50::t_aee77de3020e75 837-838,846-847,861-862
+  s_f6f4d79b269c50::t_4258e411013f14 839-845,848-860
+tests/zfs-tests/tests/functional/rsend/send_split_large_block.ksh
+  s_f6f4d79b269c50::t_4cb9d2921f1d89 85-87
+README.md
+  s_f6f4d79b269c50::t_a5135044a24d41 1-5,7,9-17,19,21-23,29-33,35-36,38,43-44
+  s_f6f4d79b269c50::t_2e7c6ce19655b0 20,24,26,28,37,39
+  s_f6f4d79b269c50::t_941254015a7d06 8,18,25,27,34,40-42
+include/os/linux/zfs/sys/zfs_znode_impl.h
+  s_f6f4d79b269c50::t_f3d1819d40265b 39
+module/os/linux/zfs/zfs_dir.c
+  s_f6f4d79b269c50::t_e2d301d66341d4 875-876,1092
+module/os/linux/zfs/zfs_vnops_os.c
+  s_f6f4d79b269c50::t_02a698d3ff36c8 1616,1622-1635,1744-1750
+module/os/linux/zfs/zfs_znode_os.c
+  s_f6f4d79b269c50::t_0870cddc195c01 437,1319-1320
+tests/runfiles/linux.run
+  s_f6f4d79b269c50::t_3b4bd7b6f7ec28 251-254
+  s_f6f4d79b269c50::t_c29f9b9884bc0b 271-272
+tests/zfs-tests/tests/Makefile.am
+  s_f6f4d79b269c50::t_930e0164e16567 2375
+  s_f6f4d79b269c50::t_9debeda3972730 2579
+tests/zfs-tests/tests/functional/rename_dirs/rename_dirs_readdir.ksh
+  s_f6f4d79b269c50::t_c18c097416dbe8 1-27,29-43,45-47,67-79
+  s_f6f4d79b269c50::t_fd64416146942c 28,44,48-66
+module/zfs/zil.c
+  s_f6f4d79b269c50::t_2eda2a094847e9 3041,3051-3052,3058-3066,3068-3085,3091
+tests/zfs-tests/tests/functional/slog/slog_replay_fs_truncate.ksh
+  s_f6f4d79b269c50::t_073f589a8afd4f 1-29,31,32,37,43,70-72,73
+  s_f6f4d79b269c50::t_fd91d024b8d6c8 48-53,55-59
+  s_f6f4d79b269c50::t_2406e41e13a0fa 62-63
+  s_f6f4d79b269c50::t_340360348765d2 30,33-36,38-47,54,60-61,64-67,69,74-88
+.github/workflows/scripts/failfirst-detect.py
+  s_f6f4d79b269c50::t_6a3cac9571e8b8 17,135-140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8d850c55cc9696e6ff1fc9095ac1e4b802705ad6",
+  "prompts": {},
+  "sessions": {
+    "s_f6f4d79b269c50": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a286bb-407f-7e80-860a-8f3852770e03",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
