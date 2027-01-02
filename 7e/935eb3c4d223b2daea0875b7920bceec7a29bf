@@ -1,0 +1,22 @@
+tests/zfs-tests/tests/functional/rsend/send_split_large_block.ksh
+  s_f6f4d79b269c50::t_4cb9d2921f1d89 85-87
+README.md
+  s_f6f4d79b269c50::t_a5135044a24d41 1-5,7,9-17,19,21-23,29-33,35-36,38,43-44
+  s_f6f4d79b269c50::t_2e7c6ce19655b0 20,24,26,28,37,39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7e935eb3c4d223b2daea0875b7920bceec7a29bf",
+  "prompts": {},
+  "sessions": {
+    "s_f6f4d79b269c50": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a286bb-407f-7e80-860a-8f3852770e03",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nick Sweeting <git@sweeting.me>"
+    }
+  }
+}
